@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>업무 일본어 따라 말하기</title>
+<meta name="claude:search" content="업무 일본어 문장을 카드로 넘기며 듣고 따라 말하는 섀도잉 앱. 카드를 옆으로 밀어 넘기고 눌러 뒤집으면 뜻, 단어, 문법이 나온다. 연속 듣기를 켜면 한 문장을 3~5번 들려준 뒤 다음 카드로 저절로 넘어간다. 플래시카드, 단어장, 회화 연습 앱과 비슷하다.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f2ece8);--sub:light-dark(#666,#a89d97);--soft:light-dark(#f3f0ed,#1e1613);--acc:#ff4a1c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Serif KR",serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{padding:12px 16px 8px;max-width:640px;width:100%;margin:auto}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row b{font-size:15px}
+#count{font-size:15px;color:var(--sub)}
+.gear{width:44px;font-size:22px}
+.prog{height:4px;background:var(--soft);margin-top:6px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;max-width:640px;width:100%;margin-inline:auto}
+#track::-webkit-scrollbar{display:none}
+.slot{flex:0 0 100%;scroll-snap-align:start;padding:8px 16px;perspective:1400px}
+.card{position:relative;height:100%;transform-style:preserve-3d;transition:transform .45s;cursor:pointer}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--ink);background:var(--bg);padding:24px 20px;display:flex;flex-direction:column;overflow:auto}
+.face{padding-top:38px}
+.ko{font-size:18px;font-weight:700;margin:12px 0 0;padding-top:10px;border-top:2px solid var(--ink)}
+.front{justify-content:center}
+.num{position:absolute;top:12px;left:16px;font-size:13px;color:var(--sub)}
+.tag{position:absolute;top:12px;right:16px;font-size:13px;color:var(--acc);font-weight:700}
+.jp{font-family:"Noto Serif JP",serif;font-weight:700;font-size:clamp(28px,7.5vw,44px);line-height:1.3;margin:0 0 14px}
+.kana{font-family:"Noto Serif JP",serif;font-size:17px;color:var(--sub);margin:0 0 8px}
+.pron{font-size:19px;font-weight:600;margin:0}
+.ko-big{font-size:clamp(24px,6vw,34px);font-weight:700;line-height:1.35;margin:0}
+.hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:13px;color:var(--sub)}
+.back .ko{font-size:20px;font-weight:700;margin:4px 0 4px}
+.back .jp2{font-family:"Noto Serif JP",serif;font-size:18px;margin:0 0 2px}
+.back .pron2{font-size:15px;color:var(--sub);margin:0}
+h3{font-size:13px;color:var(--acc);margin:18px 0 6px}
+ul{margin:0;padding:0;list-style:none}
+li{padding:4px 0;border-bottom:1px solid var(--soft)}
+li span{font-family:"Noto Serif JP",serif;font-weight:700;margin-right:6px}
+.gram{background:var(--soft);padding:10px 12px;margin:0}
+.dock{max-width:640px;width:100%;margin:auto;padding:6px 16px 14px}
+#msg{min-height:22px;font-size:14px;text-align:center;color:var(--sub);margin:0 0 6px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.side{border:2px solid var(--ink);font-size:15px;padding:0 6px}
+.side[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.again[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.play{width:72px;height:72px;background:var(--acc);color:#fff;font-size:28px}
+.play.on{background:var(--ink);color:var(--bg)}
+.auto{margin-top:10px;width:100%;border:2px solid var(--ink);font-weight:700;font-size:16px}
+.auto.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mic{margin-top:10px;width:100%;border:2px solid var(--ink);font-weight:700;font-size:16px}
+.mic.on{background:var(--ink);color:var(--bg)}
+#said{border:2px solid var(--ink);padding:8px 12px;margin:0 0 8px;font-size:15px;line-height:1.5}
+#said .sc{font-size:20px;font-weight:700;color:var(--acc);margin-right:6px}
+#said .t{font-family:"Noto Serif JP",serif;font-size:17px}
+#said .miss{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.nav{display:flex;justify-content:space-between;margin-top:4px}
+.nav button{font-size:14px;color:var(--sub);padding:0 8px}
+#sheet{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:2px solid var(--ink);padding:16px 16px 24px;transform:translateY(105%);transition:transform .25s;z-index:5}
+#sheet.open{transform:none}
+#sheet div.in{max-width:640px;margin:auto}
+#sheet p{margin:12px 0 6px;font-size:14px;color:var(--sub)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:2px solid var(--ink);padding:0 14px;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.close{margin-top:14px;width:100%;background:var(--ink);color:var(--bg)}
+.reset{margin-top:8px;width:100%;font-size:14px;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){.card,#sheet,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="row"><b>업무 일본어 따라 말하기</b><span id="count"></span><button class="gear" id="gear" aria-label="설정">⚙</button></div>
+  <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+</div>
+<div id="track" aria-live="polite"></div>
+<div class="dock">
+  <p id="msg"></p>
+  <div id="said" hidden></div>
+  <div class="ctl">
+    <button class="side again" id="again" aria-pressed="false">다시 볼래요</button>
+    <button class="play" id="play" aria-label="듣기">▶</button>
+    <button class="side" id="ok" aria-pressed="false">외웠어요</button>
+  </div>
+  <button class="mic" id="mic" hidden>🎙 내가 말해 보기 (채점)</button>
+  <button class="auto" id="auto">연속 듣기 시작 (3번씩 듣고 다음 카드)</button>
+  <div class="nav"><button id="prev">← 이전</button><button id="next">다음 →</button></div>
+</div>
+<div id="sheet" role="dialog" aria-label="설정"><div class="in">
+  <p>속도</p><div class="opts" data-k="rate"><button data-v="0.7">느리게</button><button data-v="0.9">보통</button><button data-v="1.1">빠르게</button></div>
+  <p>한 문장 반복 횟수</p><div class="opts" data-k="rep"><button data-v="1">1번</button><button data-v="3">3번</button><button data-v="5">5번</button></div>
+  <p>따라 말할 틈</p><div class="opts" data-k="gap"><button data-v="1">짧게</button><button data-v="1.5">보통</button><button data-v="2.2">길게</button></div>
+  <p>카드 고르기</p><div class="opts" data-k="onlyAgain"><button data-v="false">전체</button><button data-v="true">다시 볼 것만</button></div>
+  <button class="close" id="close">닫기</button>
+  <button class="reset" id="reset">외움·다시 표시 모두 지우기</button>
+</div></div>
+<script>
+{
+const C=[
+{jp:"いつもお世話になっております。",k:"いつもおせわになっております。",p:"이츠모 오세와니 낫테 오리마스",ko:"늘 신세 지고 있습니다. (메일·전화 첫인사)",w:[["世話（せわ）","돌봄, 신세"],["おる","いる(있다)의 겸양"]],g:"～ております = ～ています를 낮춰 말하는 꼴. 업무 메일은 거의 이 문장으로 시작합니다."},
+{jp:"担当のイと申します。",k:"たんとうのイともうします。",p:"탄토-노 이 토 모-시마스",ko:"담당 이(李)라고 합니다.",w:[["担当（たんとう）","담당"],["申す（もうす）","言う(말하다)의 겸양"]],g:"이름 + と申します = ～라고 합니다. 자기소개의 기본."},
+{jp:"ご連絡ありがとうございます。",k:"ごれんらくありがとうございます。",p:"고렌라쿠 아리가토- 고자이마스",ko:"연락 주셔서 감사합니다.",w:[["連絡（れんらく）","연락"]],g:"ご + 한자어 = 상대의 행동을 높임 (ご連絡·ご確認·ご提出)."},
+{jp:"資料を確認いたしました。",k:"しりょうをかくにんいたしました。",p:"시료-오 카쿠닝 이타시마시타",ko:"자료를 확인했습니다.",w:[["資料（しりょう）","자료"],["確認（かくにん）","확인"]],g:"する → いたす (내가 하는 일을 낮춤). 確認しました보다 정중."},
+{jp:"不足している資料をお送りいただけますか。",k:"ふそくしているしりょうをおおくりいただけますか。",p:"후소쿠 시테이루 시료-오 오오쿠리 이타다케마스카",ko:"부족한 자료를 보내 주실 수 있을까요?",w:[["不足（ふそく）","부족"],["送る（おくる）","보내다"]],g:"お + 동사 ます형 + いただけますか = ～해 주실 수 있을까요? (부탁)"},
+{jp:"今月末までにご提出をお願いいたします。",k:"こんげつまつまでにごていしゅつをおねがいいたします。",p:"콩게츠마츠 마데니 고테-슈츠오 오네가이 이타시마스",ko:"이번 달 말까지 제출 부탁드립니다.",w:[["今月末（こんげつまつ）","이번 달 말"],["提出（ていしゅつ）","제출"]],g:"までに = ～까지(기한). まで는 '계속 ～까지', までに는 '그때까지 한 번'."},
+{jp:"付加価値税の申告期限は1月25日です。",k:"ふかかちぜいのしんこくきげんはいちがつにじゅうごにちです。",p:"후카카치제-노 싱코쿠키겡와 이치가츠 니주-고니치 데스",ko:"부가가치세 신고 기한은 1월 25일입니다.",w:[["付加価値税（ふかかちぜい）","부가가치세"],["申告期限（しんこくきげん）","신고 기한"]],g:"날짜 읽기: 1月(いちがつ) 25日(にじゅうごにち). 1~10일은 따로 외웁니다(10日=とおか)."},
+{jp:"源泉税の納付書をお送りします。",k:"げんせんぜいののうふしょをおおくりします。",p:"겐센제-노 노-후쇼오 오오쿠리 시마스",ko:"원천세 납부서를 보내 드립니다.",w:[["源泉税（げんせんぜい）","원천세"],["納付書（のうふしょ）","납부서"]],g:"お + 동사 ます형 + します = 내가 상대를 위해 ～해 드립니다."},
+{jp:"納付期限までにお支払いください。",k:"のうふきげんまでにおしはらいください。",p:"노-후키겡 마데니 오시하라이 쿠다사이",ko:"납부 기한까지 납부해 주세요.",w:[["納付期限（のうふきげん）","납부 기한"],["支払う（しはらう）","지불하다"]],g:"お + 동사 ます형 + ください = ～해 주세요 (정중한 지시)."},
+{jp:"念のため、確認させていただきます。",k:"ねんのため、かくにんさせていただきます。",p:"넨노 타메, 카쿠닝 사세테 이타다키마스",ko:"혹시 몰라서 확인하겠습니다.",w:[["念のため（ねんのため）","만일을 위해, 혹시 몰라"]],g:"～させていただきます = (허락받고) ～하겠습니다. 업무에서 아주 자주 씁니다."},
+{jp:"少々お待ちいただけますでしょうか。",k:"しょうしょうおまちいただけますでしょうか。",p:"쇼-쇼- 오마치 이타다케마스 데쇼-카",ko:"잠시만 기다려 주실 수 있을까요?",w:[["少々（しょうしょう）","잠시, 조금"],["待つ（まつ）","기다리다"]],g:"～でしょうか를 붙이면 더 부드러운 부탁이 됩니다."},
+{jp:"社内で検討して、改めてご連絡いたします。",k:"しゃないでけんとうして、あらためてごれんらくいたします。",p:"샤나이데 켄토- 시테, 아라타메테 고렌라쿠 이타시마스",ko:"내부에서 검토하고 다시 연락드리겠습니다.",w:[["検討（けんとう）","검토"],["改めて（あらためて）","다시, 새로"]],g:"～して、～ = ～하고 (동작 순서). て형으로 두 문장을 잇습니다."},
+{jp:"詳細は添付ファイルをご確認ください。",k:"しょうさいはてんぷファイルをごかくにんください。",p:"쇼-사이와 템푸 화이루오 고카쿠닝 쿠다사이",ko:"자세한 내용은 첨부 파일을 확인해 주세요.",w:[["詳細（しょうさい）","자세한 내용"],["添付（てんぷ）","첨부"]],g:"ご + 한자어 + ください = ～해 주세요 (ご確認ください·ご提出ください)."},
+{jp:"ご不明な点がございましたら、お気軽にお問い合わせください。",k:"ごふめいなてんがございましたら、おきがるにおといあわせください。",p:"고후메-나 텡가 고자이마시타라, 오키가루니 오토이아와세 쿠다사이",ko:"궁금한 점이 있으시면 편하게 문의해 주세요.",w:[["不明（ふめい）","불명, 모름"],["問い合わせ（といあわせ）","문의"]],g:"～たら = ～하면 (조건). ございましたら는 ありましたら의 정중형."},
+{jp:"電子税金計算書の発行をお願いします。",k:"でんしぜいきんけいさんしょのはっこうをおねがいします。",p:"덴시 제-킹 케-산쇼노 핫코-오 오네가이 시마스",ko:"전자세금계산서 발행 부탁드립니다.",w:[["電子（でんし）","전자"],["発行（はっこう）","발행"]],g:"명사 + をお願いします = ～부탁합니다. 가장 쓰기 쉬운 부탁 꼴."},
+{jp:"本社への送金は何月に予定されていますか。",k:"ほんしゃへのそうきんはなんがつによていされていますか。",p:"혼샤에노 소-킹와 낭가츠니 요테- 사레테 이마스카",ko:"본사로 송금하는 것은 몇 월로 예정되어 있나요?",w:[["本社（ほんしゃ）","본사"],["送金（そうきん）","송금"],["予定（よてい）","예정"]],g:"～への + 명사 = ～로의 ～ (本社への送金 = 본사로의 송금)."},
+{jp:"契約書のコピーを共有していただけますか。",k:"けいやくしょのコピーをきょうゆうしていただけますか。",p:"케-야쿠쇼노 코피-오 쿄-유- 시테 이타다케마스카",ko:"계약서 사본을 공유해 주실 수 있을까요?",w:[["契約書（けいやくしょ）","계약서"],["共有（きょうゆう）","공유"]],g:"～ていただけますか = ～해 주실 수 있나요? (て형 + いただけますか)"},
+{jp:"決算報告書を作成しましたので、ご確認ください。",k:"けっさんほうこくしょをさくせいしましたので、ごかくにんください。",p:"켓상 호-코쿠쇼오 사쿠세- 시마시타노데, 고카쿠닝 쿠다사이",ko:"결산보고서를 작성했으니 확인해 주세요.",w:[["決算（けっさん）","결산"],["作成（さくせい）","작성"]],g:"～ので = ～이니까, ～해서 (이유). から보다 부드럽습니다."},
+{jp:"給与明細は毎月10日までにお送りします。",k:"きゅうよめいさいはまいつきとおかまでにおおくりします。",p:"큐-요메-사이와 마이츠키 토-카 마데니 오오쿠리 시마스",ko:"급여명세서는 매월 10일까지 보내 드립니다.",w:[["給与明細（きゅうよめいさい）","급여명세서"],["毎月（まいつき）","매월"]],g:"10日는 とおか로 읽습니다 (じゅうにち 아님)."},
+{jp:"引き続きよろしくお願いいたします。",k:"ひきつづきよろしくおねがいいたします。",p:"히키츠즈키 요로시쿠 오네가이 이타시마스",ko:"앞으로도 잘 부탁드립니다. (맺음 인사)",w:[["引き続き（ひきつづき）","계속해서, 앞으로도"]],g:"메일 끝의 표준 맺음말. よろしくお願いいたします만 써도 됩니다."},
+{jp:"お忙しいところ恐れ入りますが、ご確認をお願いいたします。",k:"おいそがしいところおそれいりますが、ごかくにんをおねがいいたします。",p:"오이소가시- 토코로 오소레이리마스가, 고카쿠닝오 오네가이 이타시마스",ko:"바쁘신 중에 죄송하지만 확인 부탁드립니다.",w:[["忙しい（いそがしい）","바쁘다"],["恐れ入る（おそれいる）","송구하다"]],g:"～ところ = ～하실 때에. お忙しいところ는 부탁 앞에 붙이는 쿠션말."},
+{jp:"ご返信が遅くなり、申し訳ございません。",k:"ごへんしんがおそくなり、もうしわけございません。",p:"고헨싱가 오소쿠 나리, 모-시와케 고자이마셍",ko:"답장이 늦어져 죄송합니다.",w:[["返信（へんしん）","답장"],["遅い（おそい）","늦다"]],g:"형용사 く + なる = ～해지다. なり는 なって의 글말 꼴."},
+{jp:"ご質問の件について回答いたします。",k:"ごしつもんのけんについてかいとういたします。",p:"고시츠몬노 켄니 츠이테 카이토- 이타시마스",ko:"질문하신 건에 대해 답변드립니다.",w:[["件（けん）","건"],["回答（かいとう）","답변"]],g:"～について = ～에 대해."},
+{jp:"以下のとおりご報告いたします。",k:"いかのとおりごほうこくいたします。",p:"이카노 토-리 고호-코쿠 이타시마스",ko:"아래와 같이 보고드립니다.",w:[["以下（いか）","아래, 이하"],["報告（ほうこく）","보고"]],g:"명사 + のとおり = ～대로, ～와 같이."},
+{jp:"先日お送りした資料はご覧いただけましたか。",k:"せんじつおおくりしたしりょうはごらんいただけましたか。",p:"센지츠 오오쿠리시타 시료-와 고랑 이타다케마시타카",ko:"지난번 보내 드린 자료는 보셨나요?",w:[["先日（せんじつ）","지난번, 며칠 전"],["ご覧（ごらん）","보심 (존경)"]],g:"ご覧いただく = 봐 주시다. 見ていただく보다 정중."},
+{jp:"お手数ですが、再度お送りいただけますか。",k:"おてすうですが、さいどおおくりいただけますか。",p:"오테스- 데스가, 사이도 오오쿠리 이타다케마스카",ko:"번거로우시겠지만 다시 보내 주시겠어요?",w:[["手数（てすう）","수고, 번거로움"],["再度（さいど）","다시, 재차"]],g:"お手数ですが = 번거로우시겠지만. 부탁 앞 쿠션말."},
+{jp:"添付ファイルが開けませんでした。",k:"てんぷファイルがひらけませんでした。",p:"템푸 화이루가 히라케마센 데시타",ko:"첨부 파일이 열리지 않았습니다.",w:[["開ける（ひらける）","열 수 있다, 열리다"]],g:"～ませんでした = ～하지 않았습니다 (과거 부정)."},
+{jp:"パスワードを別途お知らせください。",k:"パスワードをべっとおしらせください。",p:"파스와-도오 벳토 오시라세 쿠다사이",ko:"비밀번호를 따로 알려 주세요.",w:[["別途（べっと）","별도로"],["知らせる（しらせる）","알리다"]],g:"お + ます형 + ください = ～해 주세요."},
+{jp:"通帳の取引明細をエクセルでお送りください。",k:"つうちょうのとりひきめいさいをエクセルでおおくりください。",p:"츠-쵸-노 토리히키 메-사이오 에쿠세루데 오오쿠리 쿠다사이",ko:"통장 거래내역을 엑셀로 보내 주세요.",w:[["通帳（つうちょう）","통장"],["取引明細（とりひきめいさい）","거래내역"]],g:"で = ～로 (수단·방법)."},
+{jp:"法人カードの利用明細もお願いします。",k:"ほうじんカードのりようめいさいもおねがいします。",p:"호-징 카-도노 리요- 메-사이모 오네가이 시마스",ko:"법인카드 사용내역도 부탁합니다.",w:[["法人（ほうじん）","법인"],["利用（りよう）","이용, 사용"]],g:"も = ～도."},
+{jp:"領収書は月末にまとめてお送りください。",k:"りょうしゅうしょはげつまつにまとめておおくりください。",p:"료-슈-쇼와 게츠마츠니 마토메테 오오쿠리 쿠다사이",ko:"영수증은 월말에 모아서 보내 주세요.",w:[["領収書（りょうしゅうしょ）","영수증"],["まとめる","모으다, 정리하다"]],g:"～て + 동사 = ～해서 ～하다 (まとめて送る = 모아서 보내다)."},
+{jp:"この支出は何の費用でしょうか。",k:"このししゅつはなんのひようでしょうか。",p:"코노 시슈츠와 난노 히요- 데쇼-카",ko:"이 지출은 무슨 비용인가요?",w:[["支出（ししゅつ）","지출"],["費用（ひよう）","비용"]],g:"何の + 명사 = 무슨 ～."},
+{jp:"取引先の名前を教えていただけますか。",k:"とりひきさきのなまえをおしえていただけますか。",p:"토리히키사키노 나마에오 오시에테 이타다케마스카",ko:"거래처 이름을 알려 주시겠어요?",w:[["取引先（とりひきさき）","거래처"],["教える（おしえる）","가르치다, 알려 주다"]],g:"～ていただけますか = ～해 주시겠어요?"},
+{jp:"入金の内容をご確認いただけますでしょうか。",k:"にゅうきんのないようをごかくにんいただけますでしょうか。",p:"뉴-킨노 나이요-오 고카쿠닝 이타다케마스 데쇼-카",ko:"입금 내용을 확인해 주실 수 있을까요?",w:[["入金（にゅうきん）","입금"],["内容（ないよう）","내용"]],g:"ご + 한자어 + いただけますでしょうか = 가장 부드러운 부탁."},
+{jp:"今月の売上はいくらでしたか。",k:"こんげつのうりあげはいくらでしたか。",p:"콩게츠노 우리아게와 이쿠라 데시타카",ko:"이번 달 매출은 얼마였나요?",w:[["売上（うりあげ）","매출"],["いくら","얼마"]],g:"～でしたか = ～였나요? (과거 질문)"},
+{jp:"税金計算書の発行日は取引日と同じ月にしてください。",k:"ぜいきんけいさんしょのはっこうびはとりひきびとおなじつきにしてください。",p:"제-킹 케-산쇼노 핫코-비와 토리히키비토 오나지 츠키니 시테 쿠다사이",ko:"세금계산서 발행일은 거래일과 같은 달로 해 주세요.",w:[["発行日（はっこうび）","발행일"],["同じ（おなじ）","같은"]],g:"～にする = ～로 하다 (정하다)."},
+{jp:"翌月10日までに発行しないと、加算税がかかります。",k:"よくげつとおかまでにはっこうしないと、かさんぜいがかかります。",p:"요쿠게츠 토-카 마데니 핫코- 시나이토, 카산제-가 카카리마스",ko:"다음 달 10일까지 발행하지 않으면 가산세가 붙습니다.",w:[["翌月（よくげつ）","다음 달"],["加算税（かさんぜい）","가산세"]],g:"～ないと = ～하지 않으면. かかる = (비용·세금이) 들다, 붙다."},
+{jp:"付加価値税の予定申告は4月と10月です。",k:"ふかかちぜいのよていしんこくはしがつとじゅうがつです。",p:"후카카치제-노 요테- 싱코쿠와 시가츠토 쥬-가츠 데스",ko:"부가가치세 예정신고는 4월과 10월입니다.",w:[["予定申告（よていしんこく）","예정신고"]],g:"4月은 しがつ, 7月은 しちがつ, 9月은 くがつ로 읽습니다."},
+{jp:"確定申告は7月と1月に行います。",k:"かくていしんこくはしちがつといちがつにおこないます。",p:"카쿠테- 싱코쿠와 시치가츠토 이치가츠니 오코나이마스",ko:"확정신고는 7월과 1월에 합니다.",w:[["確定申告（かくていしんこく）","확정신고"],["行う（おこなう）","행하다, 하다"]],g:"行う는 する의 딱딱한 말. 업무 문장에 자주 씁니다."},
+{jp:"12月決算法人の法人税申告期限は3月31日です。",k:"じゅうにがつけっさんほうじんのほうじんぜいしんこくきげんはさんがつさんじゅういちにちです。",p:"쥬-니가츠 켓상 호-진노 호-진제- 싱코쿠 키겡와 상가츠 산쥬-이치니치 데스",ko:"12월 결산법인의 법인세 신고 기한은 3월 31일입니다.",w:[["決算（けっさん）","결산"],["法人税（ほうじんぜい）","법인세"]],g:"명사 + の + 명사 + の… 로 길게 이어 붙일 수 있습니다."},
+{jp:"源泉税は毎月10日までに納付します。",k:"げんせんぜいはまいつきとおかまでにのうふします。",p:"겐센제-와 마이츠키 토-카 마데니 노-후 시마스",ko:"원천세는 매월 10일까지 납부합니다.",w:[["納付（のうふ）","납부"]],g:"10日 = とおか. 20日는 はつか."},
+{jp:"半期ごとの納付を申請することもできます。",k:"はんきごとののうふをしんせいすることもできます。",p:"항키 고토노 노-후오 신세- 스루 코토모 데키마스",ko:"반기별 납부를 신청할 수도 있습니다.",w:[["半期（はんき）","반기"],["申請（しんせい）","신청"]],g:"～ごと = ～마다. ～こともできます = ～할 수도 있습니다."},
+{jp:"年末調整の書類を1月中にご提出ください。",k:"ねんまつちょうせいのしょるいをいちがつちゅうにごていしゅつください。",p:"넨마츠 쵸-세-노 쇼루이오 이치가츠 츄-니 고테-슈츠 쿠다사이",ko:"연말정산 서류를 1월 중에 제출해 주세요.",w:[["年末調整（ねんまつちょうせい）","연말정산"],["書類（しょるい）","서류"]],g:"기간 + 中（ちゅう） = ～중에, ～안에."},
+{jp:"新しく入社した方の情報をお送りください。",k:"あたらしくにゅうしゃしたかたのじょうほうをおおくりください。",p:"아타라시쿠 뉴-샤 시타 카타노 죠-호-오 오오쿠리 쿠다사이",ko:"새로 입사한 분의 정보를 보내 주세요.",w:[["入社（にゅうしゃ）","입사"],["方（かた）","분 (사람의 높임)"]],g:"동사 과거형 + 명사 = ～한 ～ (入社した方 = 입사한 분)."},
+{jp:"退職者がいる場合は、退職日を教えてください。",k:"たいしょくしゃがいるばあいは、たいしょくびをおしえてください。",p:"타이쇼쿠샤가 이루 바아이와, 타이쇼쿠비오 오시에테 쿠다사이",ko:"퇴사자가 있으면 퇴사일을 알려 주세요.",w:[["退職（たいしょく）","퇴직, 퇴사"],["場合（ばあい）","경우"]],g:"～場合は = ～인 경우에는."},
+{jp:"今月の給与データはいつ頃いただけますか。",k:"こんげつのきゅうよデータはいつごろいただけますか。",p:"콩게츠노 큐-요 데-타와 이츠고로 이타다케마스카",ko:"이번 달 급여 자료는 언제쯤 받을 수 있을까요?",w:[["給与（きゅうよ）","급여"],["頃（ごろ）","쯤"]],g:"いただく = もらう(받다)의 겸양."},
+{jp:"社会保険の加入手続きを進めます。",k:"しゃかいほけんのかにゅうてつづきをすすめます。",p:"샤카이 호켄노 카뉴- 테츠즈키오 스스메마스",ko:"4대보험 가입 절차를 진행하겠습니다.",w:[["加入（かにゅう）","가입"],["手続き（てつづき）","절차"],["進める（すすめる）","진행하다"]],g:"한국 4대보험은 일본어로 社会保険이라고 하면 통합니다."},
+{jp:"雇用契約書のコピーをいただけますか。",k:"こようけいやくしょのコピーをいただけますか。",p:"코요- 케-야쿠쇼노 코피-오 이타다케마스카",ko:"근로계약서 사본을 받을 수 있을까요?",w:[["雇用（こよう）","고용"],["契約書（けいやくしょ）","계약서"]],g:"명사 + をいただけますか = ～을 받을 수 있을까요?"},
+{jp:"決算に向けて、残高の確認をお願いします。",k:"けっさんにむけて、ざんだかのかくにんをおねがいします。",p:"켓상니 무케테, 잔다카노 카쿠닝오 오네가이 시마스",ko:"결산을 앞두고 잔액 확인 부탁합니다.",w:[["向ける（むける）","향하다"],["残高（ざんだか）","잔액"]],g:"～に向けて = ～을 향해, ～을 앞두고."},
+{jp:"12月31日時点の預金残高証明書が必要です。",k:"じゅうにがつさんじゅういちにちじてんのよきんざんだかしょうめいしょがひつようです。",p:"쥬-니가츠 산쥬-이치니치 지텐노 요킨 잔다카 쇼-메-쇼가 히츠요- 데스",ko:"12월 31일 기준 예금잔액증명서가 필요합니다.",w:[["時点（じてん）","시점, 기준"],["必要（ひつよう）","필요"]],g:"～が必要です = ～이 필요합니다."},
+{jp:"本社との取引残高を照合させてください。",k:"ほんしゃとのとりひきざんだかをしょうごうさせてください。",p:"혼샤토노 토리히키 잔다카오 쇼-고- 사세테 쿠다사이",ko:"본사와의 거래 잔액을 대조하게 해 주세요.",w:[["照合（しょうごう）","대조"]],g:"～させてください = ～하게 해 주세요 (허락을 구하는 말)."},
+{jp:"本社側の帳簿と金額が一致しません。",k:"ほんしゃがわのちょうぼときんがくがいっちしません。",p:"혼샤가와노 쵸-보토 킹가쿠가 잇치 시마셍",ko:"본사 쪽 장부와 금액이 일치하지 않습니다.",w:[["側（がわ）","쪽"],["帳簿（ちょうぼ）","장부"],["一致（いっち）","일치"]],g:"AとBが一致する = A와 B가 일치하다."},
+{jp:"差額の理由を確認しています。",k:"さがくのりゆうをかくにんしています。",p:"사가쿠노 리유-오 카쿠닝 시테 이마스",ko:"차액의 이유를 확인하고 있습니다.",w:[["差額（さがく）","차액"],["理由（りゆう）","이유"]],g:"～ています = ～하고 있습니다 (진행)."},
+{jp:"為替差損が発生しました。",k:"かわせさそんがはっせいしました。",p:"카와세 사송가 핫세- 시마시타",ko:"환차손이 발생했습니다.",w:[["為替（かわせ）","환"],["差損（さそん）","차손"],["発生（はっせい）","발생"]],g:"환차익은 為替差益（かわせさえき）."},
+{jp:"送金時の為替レートがわかる書類をお送りください。",k:"そうきんじのかわせレートがわかるしょるいをおおくりください。",p:"소-킨지노 카와세 레-토가 와카루 쇼루이오 오오쿠리 쿠다사이",ko:"송금할 때 환율을 알 수 있는 서류를 보내 주세요.",w:[["送金（そうきん）","송금"],["わかる","알다, 알 수 있다"]],g:"동사 기본형 + 명사 = ～하는 ～ (わかる書類 = 알 수 있는 서류)."},
+{jp:"海外送金の際は、源泉徴収が必要な場合があります。",k:"かいがいそうきんのさいは、げんせんちょうしゅうがひつようなばあいがあります。",p:"카이가이 소-킨노 사이와, 겐센 쵸-슈-가 히츠요-나 바아이가 아리마스",ko:"해외 송금 때는 원천징수가 필요한 경우가 있습니다.",w:[["際（さい）","때"],["源泉徴収（げんせんちょうしゅう）","원천징수"]],g:"～場合があります = ～인 경우가 있습니다."},
+{jp:"契約書の内容を見てから判断いたします。",k:"けいやくしょのないようをみてからはんだんいたします。",p:"케-야쿠쇼노 나이요-오 미테카라 한단 이타시마스",ko:"계약서 내용을 보고 나서 판단하겠습니다.",w:[["判断（はんだん）","판단"]],g:"～てから = ～하고 나서."},
+{jp:"租税条約の適用には書類が必要です。",k:"そぜいじょうやくのてきようにはしょるいがひつようです。",p:"소제- 죠-야쿠노 테키요-니와 쇼루이가 히츠요- 데스",ko:"조세조약을 적용하려면 서류가 필요합니다.",w:[["租税条約（そぜいじょうやく）","조세조약"],["適用（てきよう）","적용"]],g:"～には = ～하려면, ～에는."},
+{jp:"居住者証明書をご用意いただけますか。",k:"きょじゅうしゃしょうめいしょをごよういいただけますか。",p:"쿄쥬-샤 쇼-메-쇼오 고요-이 이타다케마스카",ko:"거주자증명서를 준비해 주실 수 있을까요?",w:[["居住者（きょじゅうしゃ）","거주자"],["用意（ようい）","준비"]],g:"ご + 한자어 + いただけますか = ～해 주실 수 있을까요?"},
+{jp:"月次決算の報告書をお送りします。",k:"げつじけっさんのほうこくしょをおおくりします。",p:"게츠지 켓산노 호-코쿠쇼오 오오쿠리 시마스",ko:"월결산 보고서를 보내 드립니다.",w:[["月次（げつじ）","월별, 월차"]],g:"月次決算 = 월결산, 年次決算 = 연결산."},
+{jp:"今月は前月より利益が増えました。",k:"こんげつはぜんげつよりりえきがふえました。",p:"콩게츠와 젱게츠요리 리에키가 후에마시타",ko:"이번 달은 지난달보다 이익이 늘었습니다.",w:[["前月（ぜんげつ）","전월, 지난달"],["利益（りえき）","이익"],["増える（ふえる）","늘다"]],g:"～より = ～보다. 줄었다는 減りました（へりました）."},
+{jp:"販売費が大きく増加した理由は広告費です。",k:"はんばいひがおおきくぞうかしたりゆうはこうこくひです。",p:"함바이히가 오-키쿠 조-카 시타 리유-와 코-코쿠히 데스",ko:"판매비가 크게 늘어난 이유는 광고비입니다.",w:[["増加（ぞうか）","증가"],["広告費（こうこくひ）","광고비"]],g:"형용사 い → く = 부사 (大きい → 大きく 크게)."},
+{jp:"ご質問があれば、オンラインで打ち合わせしましょう。",k:"ごしつもんがあれば、オンラインでうちあわせしましょう。",p:"고시츠몽가 아레바, 온라인데 우치아와세 시마쇼-",ko:"질문이 있으시면 온라인으로 회의합시다.",w:[["打ち合わせ（うちあわせ）","회의, 미팅"]],g:"～ば = ～하면 (조건). ～ましょう = ～합시다."},
+{jp:"来週のご都合はいかがでしょうか。",k:"らいしゅうのごつごうはいかがでしょうか。",p:"라이슈-노 고츠고-와 이카가 데쇼-카",ko:"다음 주 일정은 어떠세요?",w:[["都合（つごう）","사정, 형편"],["いかが","어떻게 (どう의 정중형)"]],g:"ご都合はいかがですか = 시간 괜찮으세요? 일정 잡을 때 기본."},
+{jp:"火曜日の午後2時はいかがですか。",k:"かようびのごごにじはいかがですか。",p:"카요-비노 고고 니지와 이카가 데스카",ko:"화요일 오후 2시는 어떠세요?",w:[["火曜日（かようび）","화요일"],["午後（ごご）","오후"]],g:"요일: 月火水木金土日 (げつ・か・すい・もく・きん・ど・にち)."},
+{jp:"では、その時間でお願いします。",k:"では、そのじかんでおねがいします。",p:"데와, 소노 지칸데 오네가이 시마스",ko:"그럼 그 시간으로 부탁합니다.",w:[["では","그럼"],["時間（じかん）","시간"]],g:"명사 + でお願いします = ～로 부탁합니다."},
+{jp:"会議のURLを後ほどお送りします。",k:"かいぎのユーアールエルをのちほどおおくりします。",p:"카이기노 유-아-루에루오 노치호도 오오쿠리 시마스",ko:"회의 링크를 나중에 보내 드리겠습니다.",w:[["会議（かいぎ）","회의"],["後ほど（のちほど）","나중에 (정중)"]],g:"後で(あとで)보다 後ほど가 업무에 어울립니다."},
+{jp:"お電話が少し聞き取りにくいです。",k:"おでんわがすこしききとりにくいです。",p:"오뎅와가 스코시 키키토리니쿠이 데스",ko:"전화가 조금 잘 안 들립니다.",w:[["聞き取る（ききとる）","알아듣다"]],g:"ます형 + にくい = ～하기 어렵다."},
+{jp:"もう一度ゆっくりおっしゃっていただけますか。",k:"もういちどゆっくりおっしゃっていただけますか。",p:"모- 이치도 윳쿠리 옷샷테 이타다케마스카",ko:"한 번 더 천천히 말씀해 주시겠어요?",w:[["ゆっくり","천천히"],["おっしゃる","말씀하시다"]],g:"おっしゃる = 言う의 높임말."},
+{jp:"確認して、折り返しご連絡いたします。",k:"かくにんして、おりかえしごれんらくいたします。",p:"카쿠닝 시테, 오리카에시 고렌라쿠 이타시마스",ko:"확인하고 다시 연락드리겠습니다.",w:[["折り返し（おりかえし）","회신, 되걸기"]],g:"折り返し電話します = 다시 전화드릴게요. 통화 끝에 자주 씁니다."},
+{jp:"担当者が不在のため、明日ご連絡いたします。",k:"たんとうしゃがふざいのため、あしたごれんらくいたします。",p:"탄토-샤가 후자이노 타메, 아시타 고렌라쿠 이타시마스",ko:"담당자가 자리에 없어서 내일 연락드리겠습니다.",w:[["不在（ふざい）","부재"],["明日（あした）","내일"]],g:"명사 + のため = ～때문에."},
+{jp:"承知いたしました。",k:"しょうちいたしました。",p:"쇼-치 이타시마시타",ko:"알겠습니다.",w:[["承知（しょうち）","알아들음, 승낙"]],g:"わかりました보다 정중한 업무용 '알겠습니다'."},
+{jp:"おっしゃるとおりです。",k:"おっしゃるとおりです。",p:"옷샤루 토-리 데스",ko:"말씀하신 대로입니다.",w:[["おっしゃる","말씀하시다"]],g:"동사 + とおり = ～대로."},
+{jp:"こちらの確認不足でした。申し訳ありません。",k:"こちらのかくにんぶそくでした。もうしわけありません。",p:"코치라노 카쿠닝 부소쿠 데시타. 모-시와케 아리마셍",ko:"저희 확인이 부족했습니다. 죄송합니다.",w:[["こちら","저희, 이쪽"],["不足（ぶそく）","부족 (앞말에 붙으면 ぶそく)"]],g:"こちら = 우리 쪽, そちら = 그쪽(상대)."},
+{jp:"修正版をお送りしますので、差し替えをお願いします。",k:"しゅうせいばんをおおくりしますので、さしかえをおねがいします。",p:"슈-세-방오 오오쿠리 시마스노데, 사시카에오 오네가이 시마스",ko:"수정본을 보내 드리니 바꿔 주세요.",w:[["修正版（しゅうせいばん）","수정본"],["差し替え（さしかえ）","교체"]],g:"～ので = ～이니, ～해서 (이유·앞일)."},
+{jp:"今月分の記帳料の請求書をお送りします。",k:"こんげつぶんのきちょうりょうのせいきゅうしょをおおくりします。",p:"콩게츠분노 키쵸-료-노 세-큐-쇼오 오오쿠리 시마스",ko:"이번 달분 기장료 청구서를 보내 드립니다.",w:[["記帳料（きちょうりょう）","기장료"],["請求書（せいきゅうしょ）","청구서"]],g:"기간 + 分（ぶん） = ～분 (今月分 = 이번 달분)."},
+{jp:"お支払いは自動引き落としで行われます。",k:"おしはらいはじどうひきおとしでおこなわれます。",p:"오시하라이와 지도- 히키오토시데 오코나와레마스",ko:"납부는 자동이체로 됩니다.",w:[["引き落とし（ひきおとし）","계좌 출금, 자동이체"]],g:"行う → 行われる (수동형: ～되다)."},
+{jp:"残高不足で引き落としができませんでした。",k:"ざんだかぶそくでひきおとしができませんでした。",p:"잔다카 부소쿠데 히키오토시가 데키마센 데시타",ko:"잔액 부족으로 출금이 되지 않았습니다.",w:[["残高不足（ざんだかぶそく）","잔액 부족"]],g:"명사 + で = ～로 인해 (원인)."},
+{jp:"決算調整料は別途ご請求いたします。",k:"けっさんちょうせいりょうはべっとごせいきゅういたします。",p:"켓상 쵸-세-료-와 벳토 고세-큐- 이타시마스",ko:"결산조정료는 따로 청구드립니다.",w:[["調整（ちょうせい）","조정"],["請求（せいきゅう）","청구"]],g:"ご + 한자어 + いたします = 내가 ～해 드리겠습니다."},
+{jp:"見積書をお送りしますので、ご検討ください。",k:"みつもりしょをおおくりしますので、ごけんとうください。",p:"미츠모리쇼오 오오쿠리 시마스노데, 고켄토- 쿠다사이",ko:"견적서를 보내 드리니 검토해 주세요.",w:[["見積書（みつもりしょ）","견적서"],["検討（けんとう）","검토"]],g:"ご検討ください = 검토해 주세요."},
+{jp:"ご契約いただき、ありがとうございます。",k:"ごけいやくいただき、ありがとうございます。",p:"고케-야쿠 이타다키, 아리가토- 고자이마스",ko:"계약해 주셔서 감사합니다.",w:[["契約（けいやく）","계약"]],g:"～いただき、ありがとうございます = ～해 주셔서 감사합니다."},
+{jp:"今後の流れをご説明いたします。",k:"こんごのながれをごせつめいいたします。",p:"콩고노 나가레오 고세츠메- 이타시마스",ko:"앞으로의 진행을 설명드리겠습니다.",w:[["今後（こんご）","앞으로"],["流れ（ながれ）","흐름, 진행"]],g:"ご説明いたします = 설명드리겠습니다."},
+{jp:"まず、事業者登録の申請を行います。",k:"まず、じぎょうしゃとうろくのしんせいをおこないます。",p:"마즈, 지교-샤 토-로쿠노 신세-오 오코나이마스",ko:"먼저 사업자등록 신청을 합니다.",w:[["まず","먼저"],["事業者登録（じぎょうしゃとうろく）","사업자등록"]],g:"순서: まず(먼저) → 次に(다음에) → 最後に(마지막으로)."},
+{jp:"登録が完了しましたら、ご連絡いたします。",k:"とうろくがかんりょうしましたら、ごれんらくいたします。",p:"토-로쿠가 칸료- 시마시타라, 고렌라쿠 이타시마스",ko:"등록이 끝나면 연락드리겠습니다.",w:[["完了（かんりょう）","완료"]],g:"～ましたら = ～하면 (たら의 정중형)."},
+{jp:"ホームタックスの委任同意をお願いします。",k:"ホームタックスのいにんどういをおねがいします。",p:"호-무탁쿠스노 이닝 도-이오 오네가이 시마스",ko:"홈택스 수임 동의 부탁드립니다.",w:[["委任（いにん）","위임"],["同意（どうい）","동의"]],g:"명사 + をお願いします = ～부탁드립니다."},
+{jp:"手順は添付の資料をご参照ください。",k:"てじゅんはてんぷのしりょうをごさんしょうください。",p:"테쥰와 템푸노 시료-오 고산쇼- 쿠다사이",ko:"절차는 첨부 자료를 참고해 주세요.",w:[["手順（てじゅん）","순서, 절차"],["参照（さんしょう）","참조"]],g:"ご参照ください = 참고해 주세요."},
+{jp:"印鑑証明書の原本が必要です。",k:"いんかんしょうめいしょのげんぽんがひつようです。",p:"잉칸 쇼-메-쇼노 겜퐁가 히츠요- 데스",ko:"인감증명서 원본이 필요합니다.",w:[["印鑑（いんかん）","인감, 도장"],["原本（げんぽん）","원본"]],g:"사본은 コピー 또는 写し（うつし）."},
+{jp:"書類は郵送でお送りください。",k:"しょるいはゆうそうでおおくりください。",p:"쇼루이와 유-소-데 오오쿠리 쿠다사이",ko:"서류는 우편으로 보내 주세요.",w:[["郵送（ゆうそう）","우편 발송"]],g:"で = ～로 (방법)."},
+{jp:"スキャンしたデータでも大丈夫です。",k:"スキャンしたデータでもだいじょうぶです。",p:"스캰 시타 데-타데모 다이죠-부 데스",ko:"스캔한 파일이라도 괜찮습니다.",w:[["大丈夫（だいじょうぶ）","괜찮다"]],g:"명사 + でも = ～라도."},
+{jp:"韓国の制度は日本と少し異なります。",k:"かんこくのせいどはにほんとすこしことなります。",p:"캉코쿠노 세-도와 니혼토 스코시 코토나리마스",ko:"한국 제도는 일본과 조금 다릅니다.",w:[["制度（せいど）","제도"],["異なる（ことなる）","다르다"]],g:"AはBと異なる = A는 B와 다르다. 違う보다 딱딱한 말."},
+{jp:"簡単に言うと、税金が少し増えます。",k:"かんたんにいうと、ぜいきんがすこしふえます。",p:"칸탄니 이우토, 제-킹가 스코시 후에마스",ko:"간단히 말하면 세금이 조금 늘어납니다.",w:[["簡単（かんたん）","간단"],["税金（ぜいきん）","세금"]],g:"～と言うと = ～라고 하면. 설명을 줄일 때."},
+{jp:"改正の内容は来年1月から適用されます。",k:"かいせいのないようはらいねんいちがつからてきようされます。",p:"카이세-노 나이요-와 라이넨 이치가츠카라 테키요- 사레마스",ko:"개정 내용은 내년 1월부터 적용됩니다.",w:[["改正（かいせい）","개정"],["来年（らいねん）","내년"]],g:"～される = ～되다 (수동)."},
+{jp:"対応が必要な点だけまとめました。",k:"たいおうがひつようなてんだけまとめました。",p:"타이오-가 히츠요-나 텐다케 마토메마시타",ko:"대응이 필요한 점만 정리했습니다.",w:[["対応（たいおう）","대응"],["点（てん）","점"]],g:"だけ = ～만."},
+{jp:"特に問題はございません。",k:"とくにもんだいはございません。",p:"토쿠니 몬다이와 고자이마셍",ko:"특별히 문제는 없습니다.",w:[["特に（とくに）","특히, 특별히"],["問題（もんだい）","문제"]],g:"ございません = ありません의 정중형."},
+{jp:"一点だけ確認させてください。",k:"いってんだけかくにんさせてください。",p:"잇텐다케 카쿠닝 사세테 쿠다사이",ko:"한 가지만 확인할게요.",w:[["一点（いってん）","한 가지"]],g:"～させてください = ～하게 해 주세요."},
+{jp:"期限が迫っていますので、お早めにお願いします。",k:"きげんがせまっていますので、おはやめにおねがいします。",p:"키겡가 세맛테 이마스노데, 오하야메니 오네가이 시마스",ko:"기한이 다가오고 있으니 서둘러 부탁드립니다.",w:[["迫る（せまる）","다가오다"],["早め（はやめ）","일찌감치"]],g:"お早めに = 되도록 빨리 (부드러운 재촉)."},
+{jp:"ご不便をおかけして申し訳ありません。",k:"ごふべんをおかけしてもうしわけありません。",p:"고후벵오 오카케 시테 모-시와케 아리마셍",ko:"불편을 끼쳐 죄송합니다.",w:[["不便（ふべん）","불편"],["かける","끼치다"]],g:"ご迷惑（めいわく）をおかけして = 폐를 끼쳐서."},
+{jp:"ご協力ありがとうございました。",k:"ごきょうりょくありがとうございました。",p:"고쿄-료쿠 아리가토- 고자이마시타",ko:"협조해 주셔서 감사했습니다.",w:[["協力（きょうりょく）","협력, 협조"]],g:"일이 끝난 뒤에는 ございました(과거)로 인사합니다."},
+{jp:"良い週末をお過ごしください。",k:"よいしゅうまつをおすごしください。",p:"요이 슈-마츠오 오스고시 쿠다사이",ko:"좋은 주말 보내세요.",w:[["週末（しゅうまつ）","주말"],["過ごす（すごす）","보내다, 지내다"]],g:"금요일 메일 끝에 자주 붙이는 인사."},
+{jp:"本年も大変お世話になりました。",k:"ほんねんもたいへんおせわになりました。",p:"혼넨모 타이헨 오세와니 나리마시타",ko:"올해도 정말 신세 많이 졌습니다. (연말 인사)",w:[["本年（ほんねん）","올해 (격식)"],["大変（たいへん）","매우"]],g:"연말 인사 뒤에 来年もよろしくお願いいたします(내년에도 잘 부탁드립니다)를 붙입니다."}
+];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let st={};try{st=JSON.parse(localStorage.getItem("jpcard")||"{}")}catch(e){}
+const S=Object.assign({i:0,mode:"see",rate:0.9,rep:3,gap:1.5,onlyAgain:false,marks:{}},st);
+const save=()=>{try{localStorage.setItem("jpcard",JSON.stringify(S))}catch(e){}};
+const track=$("#track");
+let L=[],auto=false,playing=false,timer=null,run=0;
+
+function list(){const a=C.map((c,i)=>i);if(!S.onlyAgain)return a;const b=a.filter(i=>S.marks[i]==="again");return b.length?b:a}
+function face(c,i){
+  const words=c.w.map(w=>"<li><span>"+esc(w[0])+"</span>"+esc(w[1])+"</li>").join("");
+  return '<div class="slot"><div class="card" data-i="'+i+'"><div class="face"><span class="num">'+(i+1)+'</span><span class="tag"></span>'
+    +'<p class="jp" lang="ja">'+esc(c.jp)+'</p><p class="kana" lang="ja">'+esc(c.k)+'</p><p class="pron">'+esc(c.p)+'</p><p class="ko">'+esc(c.ko)+'</p>'
+    +'<h3>단어</h3><ul>'+words+'</ul><h3>문법</h3><p class="gram">'+esc(c.g)+'</p></div></div></div>';
+}
+function build(){
+  L=list();if(!L.includes(S.i))S.i=L[0];
+  track.innerHTML=L.map(i=>face(C[i],i)).join("");
+  requestAnimationFrame(()=>{track.scrollTo({left:L.indexOf(S.i)*track.clientWidth,behavior:"instant"});ui()});
+}
+function ui(){
+  const pos=L.indexOf(S.i)+1,done=Object.values(S.marks).filter(v=>v==="ok").length;
+  $("#count").textContent=pos+" / "+L.length+(S.onlyAgain?" · 다시 볼 것":"");
+  $("#bar").style.width=(done/C.length*100)+"%";
+  $("#ok").setAttribute("aria-pressed",S.marks[S.i]==="ok");
+  $("#again").setAttribute("aria-pressed",S.marks[S.i]==="again");
+  $$(".card").forEach(el=>{const m=S.marks[el.dataset.i];el.querySelector(".tag").textContent=m==="ok"?"외움":m==="again"?"다시":""});
+  $("#auto").textContent=auto?"연속 듣기 멈춤":"연속 듣기 시작 ("+S.rep+"번씩 듣고 다음 카드)";
+  $("#auto").classList.toggle("on",auto);
+  $("#play").classList.toggle("on",playing);$("#play").textContent=playing?"■":"▶";
+  $$(".opts").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(S[g.dataset.k])===b.dataset.v)));
+  save();
+}
+function voice(){const v=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));return v.find(x=>/Google|Kyoko|Nanami|Haruka/i.test(x.name))||v[0]}
+function stopAll(){run++;clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}playing=false}
+function msg(t){$("#msg").textContent=t}
+function playCard(){
+  stopAll();const my=run;
+  if(!("speechSynthesis" in window)){msg("이 브라우저는 음성 읽기를 지원하지 않아요.");auto=false;ui();return}
+  const v=voice();const text=C[S.i].jp;let n=0;playing=true;ui();
+  const one=()=>{if(my!==run)return;
+    const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";if(v)u.voice=v;u.rate=S.rate;
+    msg((n+1)+" / "+S.rep+" 듣는 중"+(v?"":" · 일본어 음성이 없으면 크롬에서 열어 보세요"));
+    u.onend=()=>{if(my!==run)return;n++;
+      const wait=Math.max(1500,text.length*180*S.gap/S.rate);
+      if(n<S.rep){msg("따라 말해 보세요… ("+n+"/"+S.rep+")");timer=setTimeout(one,wait)}
+      else{playing=false;
+        if(auto){msg("따라 말해 보세요… 곧 다음 카드");timer=setTimeout(()=>{if(my!==run)return;const p=L.indexOf(S.i);if(p<L.length-1){go(p+1,true)}else{auto=false;msg("끝까지 들었어요. 수고했어요!");ui()}},wait)}
+        else{msg(S.rep>1?"한 번 더 혼자 말해 보세요.":"");ui()}}};
+    u.onerror=()=>{if(my!==run)return;playing=false;auto=false;msg("소리를 낼 수 없어요. 크롬이나 휴대폰에서 열어 보세요.");ui()};
+    speechSynthesis.speak(u)};
+  one();
+}
+function go(p,keepAuto){
+  p=Math.max(0,Math.min(L.length-1,p));
+  if(!keepAuto){stopAll();auto=false;msg("")}
+  S.i=L[p];track.scrollTo({left:p*track.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  $$(".card.flip").forEach(c=>c.classList.remove("flip"));
+  ui();if(keepAuto&&auto)setTimeout(playCard,450);
+}
+let st2=null;
+track.addEventListener("scroll",()=>{clearTimeout(st2);st2=setTimeout(()=>{const p=Math.round(track.scrollLeft/track.clientWidth);if(L[p]!==undefined&&L[p]!==S.i){S.i=L[p];$$(".card.flip").forEach(c=>c.classList.remove("flip"));if(auto)playCard();else{stopAll();msg("")}ui()}},120)});
+function mark(m){S.marks[S.i]=S.marks[S.i]===m?undefined:m;ui();if(S.marks[S.i]&&!auto)setTimeout(()=>go(L.indexOf(S.i)+1),300)}
+$("#play").onclick=()=>{if(playing){stopAll();auto=false;msg("");ui()}else playCard()};
+$("#auto").onclick=()=>{if(auto){auto=false;stopAll();msg("");ui()}else{auto=true;playCard()}};
+$("#ok").onclick=()=>mark("ok");$("#again").onclick=()=>mark("again");
+$("#prev").onclick=()=>go(L.indexOf(S.i)-1);$("#next").onclick=()=>go(L.indexOf(S.i)+1);
+$("#gear").onclick=()=>$("#sheet").classList.add("open");$("#close").onclick=()=>$("#sheet").classList.remove("open");
+$("#reset").onclick=()=>{S.marks={};build()};
+$$(".opts").forEach(g=>g.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=g.dataset.k,v=b.dataset.v;
+  S[k]=k==="mode"?v:k==="onlyAgain"?v==="true":+v;stopAll();auto=false;msg("");
+  if(k==="mode"||k==="onlyAgain")build();else ui()});
+document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();go(L.indexOf(S.i)+1)}else if(e.key==="ArrowLeft"){e.preventDefault();go(L.indexOf(S.i)-1)}else if(e.key===" "){e.preventDefault();$("#play").click()}});
+addEventListener("resize",()=>track.scrollTo({left:L.indexOf(S.i)*track.clientWidth,behavior:"instant"}));
+try{speechSynthesis.getVoices()}catch(e){}
+/* 내가 말하기 채점 */
+let D=null,heard="",stopT=null;
+const said=$("#said"),mic=$("#mic"),MIC="🎙 내가 말해 보기 (채점)";
+const norm=s=>s.replace(/[\s、。，．,.!?！？「」『』・ー\-～〜（）()]/g,"");
+function lcs(a,b){const n=a.length,m=b.length,d=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+  const hit=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){hit[i]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}
+  return {r:2*d[0][0]/(n+m||1),hit}}
+function clearSaid(){said.hidden=true;said.textContent="";heard=""}
+function showSaid(html){said.hidden=false;said.innerHTML=html}
+function score(){
+  const c=C[S.i],h=norm(heard);
+  if(!h){showSaid("잘 안 들렸어요. 조금 크게 다시 말해 보세요.");return}
+  const t1=norm(c.jp),t2=norm(c.k),a=lcs(t1,h),b=lcs(t2,h),best=a.r>=b.r?{t:t1,...a}:{t:t2,...b};
+  const pct=Math.round(best.r*100),v=pct>=90?"완벽해요!":pct>=70?"좋아요. 빨간 곳만 다시":"한 번 더 들어 보고 다시 말해 보세요";
+  const marked=[...best.t].map((ch,i)=>best.hit[i]?esc(ch):'<span class="miss">'+esc(ch)+'</span>').join("");
+  showSaid('<span class="sc">'+pct+'점</span>'+esc(v)+'<br>들린 말: <span class="t" lang="ja">'+esc(heard.trim())+'</span><br>문장: <span class="t" lang="ja">'+marked+'</span>');
+}
+function hook(d){D=d;mic.hidden=false;
+  d.onPartial(({text})=>{if(text)showSaid('듣는 중… <span class="t" lang="ja">'+esc(heard+text)+'</span>')});
+  d.onFinal(({text})=>{heard+=text;clearTimeout(stopT);stopT=setTimeout(()=>{if(D.active())D.stop().catch(()=>{})},1300)});
+  d.onState(({state,reason})=>{const on=state!=="idle";mic.classList.toggle("on",on);mic.textContent=on?"■ 다 말했어요":MIC;
+    if(state==="idle"){clearTimeout(stopT);
+      if(["stopped","viewer_stopped","hidden"].includes(reason))score();
+      else if(reason==="unavailable"){showSaid("이 환경에서는 일본어 받아쓰기를 쓸 수 없어요. PC 크롬에서 열어 보세요.")}
+      else if(reason==="not_granted"){showSaid("마이크가 허용되지 않았어요. 페이지의 권한 메뉴에서 받아쓰기를 켜 주세요.")}
+      else if(reason==="rate_limited"||reason==="upstream_error"){showSaid("받아쓰기가 잠깐 안 돼요. 조금 뒤 다시 눌러 주세요.")}}});
+}
+mic.onclick=()=>{if(!D)return;
+  if(D.active()){clearTimeout(stopT);D.stop().catch(()=>{});return}
+  stopAll();auto=false;msg("");ui();heard="";showSaid("듣는 중… 일본어로 말해 보세요");
+  D.start({language:"ja"}).catch(e=>{const c=e&&e.code;
+    if(c==="not_granted")showSaid("마이크가 허용되지 않았어요.");
+    else if(c==="unavailable")showSaid("이 환경에서는 일본어 받아쓰기를 쓸 수 없어요. PC 크롬에서 열어 보세요.");
+    else if(c==="dismissed")showSaid("허용 창이 닫혔어요. 다시 눌러 주세요.");
+    else if(c!=="stopped")showSaid("받아쓰기를 시작하지 못했어요. 다시 눌러 주세요.")})};
+if(window.claude&&claude.use)claude.use("dictation").then(d=>{if(d)hook(d)}).catch(()=>{});
+build();
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
