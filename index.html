@@ -122,11 +122,37 @@ h3{font-size:12px;margin:8px 0 3px}li{font-size:13px;padding:2px 0}.gram{font-si
 #menu .w .kn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #menu .note{font-size:12px;color:var(--sub);border:1px dashed var(--sub);padding:6px 8px;margin-top:14px}
 #menu .done{color:var(--acc);font-weight:700}
+#count{min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+#menu .jl{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;padding:6px 2px;border-bottom:1px solid var(--soft);min-height:44px;text-align:left}
+#menu .jl.cur{background:var(--soft)}#menu .jl .n{font-size:13px;color:var(--sub)}#menu .jl .j{font-family:"Noto Serif JP",serif;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#menu .jl .m{font-size:12px;color:var(--acc)}
+
+/* 12/16 퀴즈·연속 기록·5분만·mp3 (견본_퀴즈.html 승인) */
+#menu .streak{display:flex;gap:10px;align-items:center;border:2px solid var(--ink);padding:8px 12px;margin-bottom:8px}
+#menu .streak .n{font-size:26px;font-weight:700;color:var(--acc);line-height:1}#menu .streak small{color:var(--sub);font-size:12px;display:block}
+#menu .dots{display:flex;gap:4px;margin-left:auto}#menu .dots i{width:14px;height:14px;border:1px solid var(--ink);display:block}#menu .dots i.on{background:var(--acc);border-color:var(--acc)}
+#menu .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#menu .two .go{margin:0}
+#menu .five{display:block;width:100%;border:2px solid var(--ink);padding:10px 12px;text-align:left}#menu .five small{display:block;font-size:12px;color:var(--sub)}#menu .five b{font-size:15px}
+#menu .item.new b,#menu .item.cur b{color:var(--acc)}
+#menu .qprog{height:4px;background:var(--soft);margin:-6px 0 12px}#menu .qprog i{display:block;height:100%;background:var(--acc)}
+#menu .qtype{font-size:12px;color:var(--acc);margin:0 0 6px}
+#menu .q{border:2px solid var(--ink);padding:14px;margin-bottom:12px;text-align:center}
+#menu .q .jp{font-family:"Noto Serif JP",serif;font-weight:700;font-size:20px;line-height:1.4;margin:6px 0 0}
+#menu .q .ko{font-size:17px;font-weight:700;margin:0;padding:0;border:0}#menu .q .hint{font-size:12px;color:var(--sub);margin:6px 0 0}
+#menu .big{width:64px;height:64px;min-height:64px;background:var(--acc);color:#fff;font-size:24px;text-align:center;display:block;margin:0 auto}
+#menu .blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--acc);color:var(--acc)}
+#menu .opt{display:block;width:100%;border:2px solid var(--ink);padding:8px 12px;margin-bottom:8px;min-height:48px;font-size:15px;text-align:left}
+#menu .opt.jpo{font-family:"Noto Serif JP",serif}
+#menu .opt.right{background:#1f7a3a;border-color:#1f7a3a;color:#fff}#menu .opt.wrong{background:var(--acc);border-color:var(--acc);color:#fff}
+#menu .fb{border-left:4px solid var(--acc);background:var(--soft);padding:8px 10px;font-size:13px;margin:4px 0 10px}#menu .fb.ok{border-color:#1f7a3a}#menu .fb b{display:block;font-size:14px}
+#menu .next{display:block;width:100%;background:var(--ink);color:var(--bg);text-align:center;min-height:46px;font-weight:700}
+#menu .score{text-align:center;margin:10px 0 14px}#menu .score .n{font-size:44px;font-weight:700;color:var(--acc);line-height:1.1}#menu .score small{color:var(--sub)}
+#menu .player{border:2px solid var(--ink);padding:10px 12px;margin-bottom:10px}#menu .player b{display:block;font-size:15px}#menu .player small{color:var(--sub);font-size:12px}
+#menu .pctl{display:flex;gap:8px;margin-top:8px}#menu .pctl button{flex:1;border:2px solid var(--ink);min-height:44px;text-align:center;font-weight:700}#menu .pctl .pp{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head>
 <body>
 <div class="top">
-  <div class="row"><button class="back2" id="tomenu">← 목차</button><b id="dtitle"></b><span id="count"></span><button class="gear" id="gear" aria-label="설정">⚙</button></div>
+  <div class="row"><button class="back2" id="tomenu">← 목차</button><b id="dtitle"></b><button id="count" aria-label="번호 골라 가기"></button><button class="gear" id="gear" aria-label="설정">⚙</button></div>
   <div class="prog" aria-hidden="true"><i id="bar"></i></div>
 </div>
 <div id="track" aria-live="polite"></div>
@@ -286,7 +312,7 @@ function build(){
   track.innerHTML=L.map(i=>face(C[i],i)).join("");
   requestAnimationFrame(()=>{track.scrollTo({left:L.indexOf(S.i)*track.clientWidth,behavior:"instant"});ui()});
 }
-function ui(){
+function ui(){wake(auto);
   const pos=L.indexOf(S.i)+1,done=L.filter(i=>S.marks[i]==="ok").length;
   $("#dtitle").textContent=DECK?DECK.title:SETS[SET].name;
   $("#count").textContent=pos+" / "+L.length+(S.onlyAgain?" · 다시 볼 것":"");
@@ -303,7 +329,7 @@ function ui(){
 function voice(){const v=speechSynthesis.getVoices().filter(v=>/^ja/i.test(v.lang));return v.find(x=>/Google|Kyoko|Nanami|Haruka/i.test(x.name))||v[0]}
 function stopAll(){run++;clearTimeout(timer);try{speechSynthesis.cancel()}catch(e){}playing=false}
 function msg(t){$("#msg").textContent=t}
-function playCard(){
+function playCard(){try{AU.pause()}catch(e){}
   stopAll();const my=run;
   if(!("speechSynthesis" in window)){msg("이 브라우저는 음성 읽기를 지원하지 않아요.");auto=false;ui();return}
   const v=voice();const text=C[S.i].jp;let n=0;playing=true;ui();
@@ -314,7 +340,7 @@ function playCard(){
       const wait=Math.max(1500,text.length*180*S.gap/S.rate);
       if(n<S.rep){msg("따라 말해 보세요… ("+n+"/"+S.rep+")");timer=setTimeout(one,wait)}
       else{playing=false;
-        if(auto){msg("따라 말해 보세요… 곧 다음 카드");timer=setTimeout(()=>{if(my!==run)return;const p=L.indexOf(S.i);if(p<L.length-1){go(p+1,true)}else{auto=false;msg("끝까지 들었어요. 수고했어요!");ui()}},wait)}
+        if(auto){msg("따라 말해 보세요… 곧 다음 카드");timer=setTimeout(()=>{if(my!==run)return;const p=L.indexOf(S.i);if(p<L.length-1){go(p+1,true)}else{auto=false;msg("끝까지 들었어요. 수고했어요!");deckEnd();ui()}},wait)}
         else{msg(S.rep>1?"한 번 더 혼자 말해 보세요.":"");ui()}}};
     u.onerror=()=>{if(my!==run)return;playing=false;auto=false;msg("소리를 낼 수 없어요. 크롬이나 휴대폰에서 열어 보세요.");ui()};
     speechSynthesis.speak(u)};
@@ -402,7 +428,7 @@ function course(k){
 }
 function weeks(){return Math.floor((new Date(TODAY())-new Date(CO.start))/864e5/7)+1}
 function show(v,a){VIEW=v;ARG=a;stopAll();auto=false;msg("");M.classList.add("on");render();M.scrollTo(0,0)}
-function openDeck(s,ids,title,first){stopAll();auto=false;msg("");loadSet(s);DECK={ids:ids.slice(),title};if(first||!ids.includes(S.i))S.i=ids[0];M.classList.remove("on");build()}
+function openDeck(s,ids,title,first){FIVE=false;stopAll();auto=false;msg("");loadSet(s);DECK={ids:ids.slice(),title};if(first||!ids.includes(S.i))S.i=ids[0];M.classList.remove("on");build()}
 function say(t){stopAll();if(!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";const v=voice();if(v)u.voice=v;u.rate=S.rate||0.9;speechSynthesis.speak(u)}
 function bar(t,right){return '<div class="bar">'+(VIEW==="home"?'<b>'+t+'</b>':'<button class="back2" data-go="home">← 목차</button><b>'+t+'</b>')+'<span class="s">'+(right||"")+'</span></div>'}
 function item(b,sp,attrs,cls){return '<button class="item'+(cls?" "+cls:"")+'" '+attrs+'><b>'+b+'</b><span>'+sp+'</span></button>'}
@@ -413,22 +439,25 @@ function render(){
   if(VIEW==="home"){
     const ag=s=>Object.values(marksOf(s)).filter(v=>v==="again").length;
     h=bar("업무 일본어 6개월",(k+1)+"일차 · "+weeks()+"주차")
-     +'<button class="go" data-go="today"><small>'+(doneToday?"오늘 과정 끝냄 ✓ · 더 하려면 눌러서 다음 날 과정":"오늘 과정 (약 40분)")+'</small><b>'
-     +(c.nw.length?"① 패턴 1 ② 새 문장 "+c.nw.length+" ③ 복습 "+c.rev.length+" ④ 단어 "+c.words.length:"① 패턴 1 ② 돌려 듣기 "+c.rev.length+" ③ 단어 "+c.words.length)+'</b></button>'
+     +(()=>{const st=streak();return '<div class="streak"><div><div class="n">'+st.cur+'일</div><small>연속 공부 · 최고 '+st.best+'일</small></div><div class="dots" aria-label="최근 7일">'+last7()+'</div></div>'})()
+     +'<div class="two"><button class="go" data-go="today"><small>'+(doneToday?"오늘 과정 끝냄 ✓":"오늘 과정 · 약 40분")+'</small><b>'+(doneToday?"다음 과정 더 하기":"시작하기")+'</b></button><button class="five" data-five="1"><small>바쁜 날 · 이것만 해도 연속 유지</small><b>5분만</b></button></div>'
+     +item("화면 꺼도 듣기 (mp3)","주머니에 넣고 듣기 ›",'data-go="listen"',"new")
      +item("6개월 과정표",PH[phaseOf(k)]+" ›",'data-go="plan"')
      +'<h2>문장</h2>'+meterItem("회의·상담 300문장",okCount("b",range(0,300)),300,'data-go="cat"')
      +meterItem("메일 100문장",okCount("a",range(0,100)),100,'data-deck="a"')
-     +'<h2>외우는 틀</h2>'+item("핵심 패턴 30","패턴마다 예문 3개 ›",'data-go="pat"')+item("단어장",WORDS.length+"단어 ›",'data-go="word"')
+     +'<h2>외우는 틀</h2>'+item("핵심 패턴 30","패턴마다 예문 3개 ›",'data-go="pat"')+item("단어장",WORDS.length+"단어 ›",'data-go="word"')+item("퀴즈만 풀기","외운 문장에서 10문제 ›",'data-quiz="free"',"new")
      +'<h2>복습</h2>'+item("다시 볼 카드 · 300문장",ag("b")+"장 ›",'data-again="b"')+item("다시 볼 카드 · 메일",ag("a")+"장 ›",'data-again="a"')
      +item("설정","속도·반복·틈 ›",'data-set="1"');
   }else if(VIEW==="today"){
     const ttl=(k+1)+"일차 과정",p=c.pat;
     h=bar(ttl,PH[phaseOf(k)])
-     +item("① 패턴 · <span class='jpb'>"+esc(p.jp)+"</span>",esc(p.ko)+" ›",'data-pd="'+p.n+'"')
-     +(c.nw.length?item("② 새 문장 "+c.nw.length,(c.set==="b"?"회의·상담 ":"메일 ")+(c.nw[0]+1)+"~"+(c.nw[c.nw.length-1]+1)+"번 ›",'data-today="nw"'):"")
-     +(c.rev.length?item((c.nw.length?"③ 복습 ":"② 돌려 듣기 ")+c.rev.length,"연속 듣기로 ›",'data-today="rev"'):"")
-     +item((c.nw.length?"④":"③")+" 단어 "+c.words.length,"듣고 뜻 확인 ›",'data-today="w"')
-     +'<button class="wide acc" data-finish="1">오늘 과정 끝 ✓ ('+(k+2)+'일차로)</button>'
+     +item("① 패턴 · <span class='jpb'>"+esc(p.jp)+"</span>",ck("pd")+esc(p.ko)+" ›",'data-pd="'+p.n+'" data-tk="pd"')
+     +(c.nw.length?item("② 새 문장 "+c.nw.length,ck("nw")+(c.set==="b"?"회의·상담 ":"메일 ")+(c.nw[0]+1)+"~"+(c.nw[c.nw.length-1]+1)+"번 ›",'data-today="nw"'):"")
+     +(c.rev.length?item((c.nw.length?"③ 복습 ":"② 돌려 듣기 ")+c.rev.length,ck("rev")+"연속 듣기로 ›",'data-today="rev"'):"")
+     +item((c.nw.length?"④":"③")+" 단어 "+c.words.length,ck("w")+"듣고 뜻 확인 ›",'data-today="w"')
+     +item((c.nw.length?"⑤":"④")+" 퀴즈 10",ck("q")+"듣고 고르기·패턴 빈칸 ›",'data-quiz="today"',"new")
+     +item("화면 꺼도 듣기 · 이 문장 묶음 mp3","주머니에 넣고 ›",'data-tmp3="1"')
+     +'<button class="wide acc" data-finish="1">오늘 과정 끝 ✓ ('+(k+2)+'일차로)</button><p class="note">퀴즈 10문제를 다 풀면 오늘 과정이 저절로 끝나요.</p>'
      +'<p class="note">순서대로 하면 약 40분이에요. 문장은 카드 화면에서 연속 듣기를 켜고 따라 말하세요. 빠진 날은 그냥 다음에 이어서 하면 돼요.</p>'
      +(phaseOf(k)===3?'<p class="note">실전 단계: 돌려 듣기는 뜻을 보기 전에 먼저 일본어로 답해 보세요. Gemini 역할극 주 3회, 모의 화상회의 주 2회를 같이 해요.</p>':"");
   }else if(VIEW==="plan"){
@@ -455,6 +484,34 @@ function render(){
      +p.ex.map(i=>'<div class="ex"><button class="pl" data-say="'+esc(C300[i].jp)+'" aria-label="듣기">▶</button><div><p lang="ja">'+esc(C300[i].jp)+'</p><small>'+esc(C300[i].ko)+' · '+(i+1)+'번</small></div></div>').join("")+'</div>'
      +'<button class="wide acc" data-pdeck="'+p.n+'">이 패턴 문장 카드로 듣기 ('+p.all.length+')</button>'
      +'<button class="wide" data-go="pat">패턴 목록</button>';
+  }else if(VIEW==="quiz"){
+    const q=QZ.qs[QZ.n],CC=SETS[QZ.set].C,r=CC[q.i],done=QZ.pick!==null,ok=done&&QZ.pick===q.ans;
+    h='<div class="bar"><button class="back2" data-qstop="1">← 그만</button><b>퀴즈</b><span class="s">'+(QZ.n+1)+' / '+QZ.qs.length+'</span></div><div class="qprog"><i style="width:'+(QZ.n/QZ.qs.length*100)+'%"></i></div>';
+    if(q.t===1)h+='<p class="qtype">듣고 뜻 고르기</p><div class="q"><button class="big" data-say="'+esc(r.jp)+'" aria-label="다시 듣기">▶</button><p class="hint">'+(done?'<span lang="ja">'+esc(r.jp)+'</span>':'소리만 듣고 고르세요. ▶ 누르면 다시 들려요.')+'</p></div>';
+    else if(q.t===2){const P=PAT.find(x=>x.n===q.pn);h+='<p class="qtype">패턴 빈칸 · <span lang="ja">'+esc(P.jp)+'</span></p><div class="q"><p class="ko">'+esc(r.ko)+'</p><p class="jp" lang="ja">'+esc(r.jp.replace(q.blank,"\u0001")).replace("\u0001",'<span class="blank">'+(done?esc(q.blank):"　　　")+'</span>')+'</p></div>'}
+    else h+='<p class="qtype">뜻 보고 일본어 고르기</p><div class="q"><p class="ko">'+esc(r.ko)+'</p></div>';
+    h+=q.opts.map((o,x)=>'<button class="opt'+(q.t!==1?" jpo":"")+(done&&x===q.ans?" right":done&&x===QZ.pick?" wrong":"")+'" data-opt="'+x+'"'+(q.t!==1?' lang="ja"':'')+'>'+esc(o)+'</button>').join("");
+    if(done){const P=(r.pt&&r.pt.length)?PAT.find(x=>x.n===r.pt[0]):null;
+      h+='<div class="fb'+(ok?" ok":"")+'"><b>'+(ok?"정답!":"아쉬워요 · '다시 볼 카드'에 넣었어요")+'</b>'+(P?esc(P.jp+" = "+P.ko):esc(r.ko))+(ok?"":" · 복습에 다시 나와요.")+'</div><button class="next" data-qnext="1">'+(QZ.n<QZ.qs.length-1?"다음 문제":"결과 보기")+'</button>'}
+  }else if(VIEW==="qres"){
+    const CC=SETS[QZ.set].C,wl=[...new Set(QZ.wrong)],sc=QZ.qs.length-QZ.wrong.length,st=streak();
+    h=bar("퀴즈 결과","")+'<div class="score"><div class="n">'+sc+' / '+QZ.qs.length+'</div><small>연속 '+st.cur+'일째'+(QZ.from==="today"?" · 오늘 과정 끝 ✓":"")+'</small></div>'
+     +(wl.length?'<h2>틀린 문장 (다시 볼 카드에 넣음)</h2>'+wl.map(i=>'<div class="ex"><button class="pl" data-say="'+esc(CC[i].jp)+'" aria-label="듣기">▶</button><div><p lang="ja">'+esc(CC[i].jp)+'</p><small>'+esc(CC[i].ko)+' · '+(i+1)+'번</small></div></div>').join("")+'<button class="wide acc" data-wrongdeck="1">틀린 문장 카드로 다시 보기 · 말해 보기</button>':'<p class="note">다 맞혔어요!</p>')
+     +'<button class="wide" data-go="home">목차로</button>';
+  }else if(VIEW==="listen"){
+    if(!TR){loadTracks().then(()=>{if(VIEW==="listen")render()});h=bar("화면 꺼도 듣기","")+'<p class="note">목록을 불러오는 중…</p>'}
+    else if(!TR.length){h=bar("화면 꺼도 듣기","")+'<p class="note">mp3 목록을 못 불러왔어요. 인터넷 연결을 확인해 주세요.</p>'}
+    else{const cur=TR[TI],li=(t,x)=>item(esc(t.t.replace("회의·상담 · ","")),Math.round(t.sec/60)+"분"+(x===TI?" · 재생 중":"")+" ›",'data-tr="'+x+'"',x===TI?"cur":"");
+     h=bar("화면 꺼도 듣기 (mp3)",TR.length+"개")
+      +'<div class="player"><b>'+(cur?esc(cur.t):"아래에서 묶음을 고르세요")+'</b><small>'+(cur?Math.round(cur.sec/60)+"분 · ":"")+'한 문장: 일본어 천천히 → 보통 2번(따라 말하기) → 한국어 뜻</small>'
+      +'<div class="pctl"><button data-tp="-1" aria-label="이전 묶음">⏮</button><button class="pp" data-tp="0">'+(cur&&!AU.paused?"❚❚ 멈춤":"▶ 재생")+'</button><button data-tp="1" aria-label="다음 묶음">⏭</button></div></div>'
+      +'<h2>회의·상담 300문장</h2>'+TR.map((t,x)=>t.s==="b"?li(t,x):"").join("")
+      +'<h2>메일 100문장</h2>'+TR.map((t,x)=>t.s==="a"?li(t,x):"").join("")
+      +'<p class="note">한 묶음이 끝나면 다음 묶음으로 넘어가요. 화면을 끄거나 다른 앱을 써도 계속 들리고, 잠금 화면에서 멈춤·다음이 돼요. 묶음마다 약 3~8MB라 와이파이에서 들으면 좋아요.</p>'}
+  }else if(VIEW==="jump"){
+    h='<div class="bar"><button class="back2" data-tocard="1">← 카드로</button><b>'+esc(DECK?DECK.title:SETS[SET].name)+'</b><span class="s">'+L.length+'장</span></div>'
+     +(DECK&&/일차/.test(DECK.title)?'<button class="item" data-go="today"><b>오늘 과정 ①~④로</b><span>›</span></button>':'')
+     +L.map((i,p)=>'<button class="jl'+(i===S.i?' cur':'')+'" data-jump="'+p+'"><span class="n">'+(p+1)+'</span><span class="j" lang="ja">'+esc(C[i].jp)+'</span><span class="m">'+(S.marks[i]==="ok"?"외움":S.marks[i]==="again"?"다시":"")+'</span></button>').join("");
   }else if(VIEW==="word"){
     const q=WQ.trim().toLowerCase(),base=WLIST||WORDS;
     const list=base.filter(w=>(WT==="all"||(WT==="un"?!WK[w[0]]:w[4]===WT))&&(!q||w.slice(0,4).join(" ").toLowerCase().includes(q)));
@@ -469,7 +526,7 @@ function render(){
   M.innerHTML='<div class="v">'+h+'</div>';
   const wq=$("#wq");if(wq){wq.oninput=()=>{WQ=wq.value;const pos=wq.selectionStart;render();const n=$("#wq");n.focus();n.setSelectionRange(pos,pos)}}
 }
-M.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,k=CO.step,c=course(k);
+M.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset,k=CO.step,c=course(k);if(d.tk)tick(d.tk);if(d.today)tick(d.today);
   if(d.go){if(d.go==="word"){WLIST=null}show(d.go)}
   else if(d.deck){openDeck(d.deck,range(0,SETS[d.deck].C.length),SETS[d.deck].name)}
   else if(d.again){const m=marksOf(d.again),ids=Object.keys(m).filter(i=>m[i]==="again").map(Number).sort((a,b)=>a-b);if(ids.length)openDeck(d.again,ids,"다시 볼 카드",true)}
@@ -485,8 +542,55 @@ M.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;c
   else if(d.wt){WT=d.wt;render()}
   else if(d.kn){WK[d.kn]=!WK[d.kn];if(!WK[d.kn])delete WK[d.kn];saveW();b.setAttribute("aria-pressed",!!WK[d.kn])}
   else if(d.wsrc){const w=WORDS.find(x=>x[0]===d.wsrc),src=w[5],s=src.some(x=>x[0]==="b")?"b":"a";openDeck(s,src.filter(x=>x[0]===s).map(x=>+x.slice(1)),w[0]+" 나오는 문장",true)}
-  else if(d.finish){CO.step++;CO.last=TODAY();wr("jpcourse",CO);show("home")}
+  else if(d.jump){M.classList.remove("on");S.i=L[+d.jump];build()}
+  else if(d.tocard){M.classList.remove("on")}
+  else if(d.five){const ids=c.nw.length?c.nw:c.rev.slice(0,5);openDeck(c.set,ids,"5분만 · "+(k+1)+"일차",true);FIVE=true;auto=true;playCard()}
+  else if(d.quiz){const set=d.quiz==="today"?c.set:"b";let pool;if(d.quiz==="today"){pool=[...c.nw,...c.rev]}else{const m=marksOf("b");pool=Object.keys(m).filter(i=>m[i]==="ok").map(Number);if(pool.length<4)pool=range(0,Math.min(300,(k+1)*5))}makeQuiz(set,pool,d.quiz);show("quiz");sayQ()}
+  else if(d.opt!==undefined){if(QZ&&QZ.pick===null){QZ.pick=+d.opt;const q=QZ.qs[QZ.n];if(QZ.pick!==q.ans){QZ.wrong.push(q.i);setMark(QZ.set,q.i,"again")}render()}}
+  else if(d.qnext){if(QZ.n<QZ.qs.length-1){QZ.n++;QZ.pick=null;render();M.scrollTo(0,0);sayQ()}else{markDay();if(QZ.from==="today"){CO.step++;CO.last=TODAY();CO.ds={d:"",s:[]};wr("jpcourse",CO)}show("qres")}}
+  else if(d.qstop){show(QZ&&QZ.from==="today"?"today":"home")}
+  else if(d.wrongdeck){openDeck(QZ.set,[...new Set(QZ.wrong)],"퀴즈 틀린 문장",true)}
+  else if(d.tr!==undefined){playTrack(+d.tr)}
+  else if(d.tp!==undefined){const v=+d.tp;if(v===0){if(TI<0)playTrack(0);else if(AU.paused)AU.play().catch(()=>{});else AU.pause()}else if(TR&&TR.length)playTrack(Math.min(TR.length-1,Math.max(0,TI+v)))}
+  else if(d.tmp3){const f=c.nw.length?c.nw[0]:c.rev[0],x=TR?TR.findIndex(t=>t.s===c.set&&t.ids.includes(f)):-1;show("listen");if(x>=0)playTrack(x)}
+  else if(d.finish){CO.ds={d:"",s:[]};markDay();CO.step++;CO.last=TODAY();wr("jpcourse",CO);show("home")}
 });
+/* ---------- 연속 기록·5분만·퀴즈·화면 켜 두기·mp3 (12/16) ---------- */
+var DAYS=rd("jpdays",{}),FIVE=false,QZ=null,WL=null,WLP=false,TR=null,TRB="",TI=-1,AU=new Audio();AU.preload="none";
+function dstr(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function markDay(){DAYS[TODAY()]=1;wr("jpdays",DAYS)}
+function streak(){let cur=0;const d=new Date();if(!DAYS[dstr(d)])d.setDate(d.getDate()-1);while(DAYS[dstr(d)]){cur++;d.setDate(d.getDate()-1)}
+  let best=0,run=0,prev=null;Object.keys(DAYS).sort().forEach(x=>{const t=new Date(x+"T00:00:00");run=prev&&(t-prev)/864e5<1.5?run+1:1;best=Math.max(best,run);prev=t});return {cur,best:Math.max(best,cur)}}
+function last7(){let s="";for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);s+='<i class="'+(DAYS[dstr(d)]?"on":"")+'"></i>'}return s}
+function tick(x){if(!CO.ds||CO.ds.d!==TODAY())CO.ds={d:TODAY(),s:[]};if(!CO.ds.s.includes(x))CO.ds.s.push(x);wr("jpcourse",CO)}
+function ck(x){return CO.ds&&CO.ds.d===TODAY()&&CO.ds.s.includes(x)?"✓ ":""}
+function deckEnd(){markDay();if(FIVE){FIVE=false;setTimeout(()=>msg("5분 끝! 오늘도 연속 기록이 이어졌어요."),50)}}
+function setMark(s,i,m){if(SET===s){S.marks[i]=m;save()}else{const o=rd(SETS[s].KEY,{});o.marks=o.marks||{};o.marks[i]=m;wr(SETS[s].KEY,o)}}
+function wake(on){try{if(on&&!WL&&!WLP&&navigator.wakeLock){WLP=true;navigator.wakeLock.request("screen").then(w=>{WLP=false;if(!auto){w.release().catch(()=>{});return}WL=w;w.addEventListener("release",()=>{WL=null})}).catch(()=>{WLP=false})}else if(!on&&WL){WL.release().catch(()=>{});WL=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake(auto)});
+const BL={1:["いただけますか"],2:["ください"],3:["もいいですか","もよろしいですか"],5:["が必要です"],6:["必要があります"],7:["場合があります"],10:["までに"],19:["によって"],25:["可能性があります"],26:["おすすめします"],27:["大丈夫です"],30:["について"]};
+const BLALL=["いただけますか","ください","もいいですか","が必要です","必要があります","場合があります","までに","可能性があります","大丈夫です","について","できます","ました"];
+function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeQuiz(set,pool,from){
+  const CC=SETS[set].C;pool=[...new Set(pool)].filter(i=>i<CC.length);
+  if(pool.length<4)pool=[...new Set([...pool,...range(0,Math.min(CC.length,Math.max(10,(CO.step+1)*5)))])];
+  const others=i=>{const same=set==="b"?shuf(CC.map((r,j)=>j).filter(j=>j!==i&&CC[j].c===CC[i].c)):[];const rest=shuf(CC.map((r,j)=>j).filter(j=>j!==i&&!same.includes(j)));return same.concat(rest).slice(0,3)};
+  const order=shuf(pool),qs=[];
+  for(let n=0;n<10;n++){const i=order[n%order.length],r=CC[i];
+    if(set==="b"&&n%3===1){const pn=(r.pt||[]).find(x=>BL[x]&&BL[x].some(s=>r.jp.includes(s)));
+      if(pn){const ans=BL[pn].find(s=>r.jp.includes(s)),wrong=shuf(BLALL.filter(s=>!BL[pn].includes(s))).slice(0,3),opts=shuf([ans,...wrong]);qs.push({t:2,i,pn,blank:ans,opts,ans:opts.indexOf(ans)});continue}}
+    const t=n%2===0?1:3,ids=shuf([i,...others(i)]);qs.push({t,i,ans:ids.indexOf(i),opts:ids.map(j=>t===1?CC[j].ko:CC[j].jp)})}
+  QZ={set,qs,n:0,pick:null,wrong:[],from};
+}
+function sayQ(){const q=QZ.qs[QZ.n];if(q.t===1)setTimeout(()=>say(SETS[QZ.set].C[q.i].jp),250)}
+function loadTracks(){if(TR)return Promise.resolve(TR);return fetch("mp3/tracks.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;TRB="";return r.json()}).catch(()=>fetch("앱/mp3/tracks.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;TRB="앱/";return r.json()})).then(j=>TR=j).catch(()=>TR=[])}
+function playTrack(x){if(!TR||!TR[x])return;TI=x;stopAll();AU.src=TRB+TR[x].f;AU.play().catch(()=>{});
+  try{if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:TR[x].t,artist:"업무 일본어"})}catch(e){}if(VIEW==="listen")render()}
+AU.addEventListener("ended",()=>{markDay();if(TR&&TI<TR.length-1)playTrack(TI+1);else if(VIEW==="listen")render()});
+["play","pause"].forEach(ev=>AU.addEventListener(ev,()=>{if(VIEW==="listen"&&M.classList.contains("on"))render()}));
+try{navigator.mediaSession.setActionHandler("nexttrack",()=>playTrack(TI+1));navigator.mediaSession.setActionHandler("previoustrack",()=>playTrack(Math.max(0,TI-1)))}catch(e){}
+loadTracks();
+$("#count").onclick=()=>{show("jump");const c=M.querySelector(".jl.cur");if(c)c.scrollIntoView({block:"center"})};
 $("#tomenu").onclick=()=>show(DECK&&/일차/.test(DECK.title)?"today":"home");
 $("#close").addEventListener("click",()=>{if(M.classList.contains("on"))render()});
 render();
