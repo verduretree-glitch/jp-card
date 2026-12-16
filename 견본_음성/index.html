@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>견본 · 음성 비교</title>
+<style>
+body{margin:0;font:15px/1.5 "Noto Serif KR",serif;color:#111}
+.v{max-width:640px;margin:auto;padding:12px 16px}
+h1{font-size:16px;border-bottom:2px solid #111;padding-bottom:6px}
+h2{font-size:13px;color:#ff4a1c;margin:18px 0 4px}
+.jp{font-family:"Noto Serif JP",serif;font-size:16px;margin:0 0 6px}
+.row{display:flex;align-items:center;gap:8px;margin:4px 0}.row b{width:120px;font-size:13px}
+audio{height:34px;flex:1}
+.sys{border:1px solid #111;padding:4px 10px;min-height:34px;background:none;font:inherit}
+.note{font-size:12px;color:#666}
+</style></head><body><div class="v">
+<h1>음성 비교 견본</h1>
+<p class="note">같은 문장을 네 가지로 들어 보세요. ④ 휴대폰 기본 음성은 지금 카드의 ▶ 단추가 쓰는 소리예요. 휴대폰 기종마다 달라서 억양이 가장 밋밋할 수 있어요.</p>
+<div id="L"></div>
+<p class="note">① ~ ③은 '화면 꺼도 듣기' mp3와 같은 방식(마이크로소프트 신경망 음성)이에요. 무료로 쓸 수 있는 일본어 음성은 이 두 사람(나나미·케이타)뿐이에요.</p>
+</div>
+<script>
+const S=[["s1","はじめまして。韓国の税理士のイです。本日はよろしくお願いいたします。"],["s2","恐れ入りますが、添付の資料をご確認いただけますでしょうか。"],["s3","源泉徴収の対象になるかどうか、契約書を拝見してから判断いたします。"]];
+const V=[["nanami","① 여자 (나나미)"],["nanami_slow","② 여자 · 조금 느리게"],["keita","③ 남자 (케이타)"]];
+L.innerHTML=S.map(([id,t],i)=>'<h2>문장 '+(i+1)+'</h2><p class="jp" lang="ja">'+t+'</p>'+V.map(([v,n])=>'<div class="row"><b>'+n+'</b><audio controls preload="none" src="'+id+'_'+v+'.mp3"></audio></div>').join('')+'<div class="row"><b>④ 휴대폰 기본 음성</b><button class="sys" onclick="say(\''+t+'\')">▶ 듣기</button></div>').join('');
+function say(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";u.rate=.9;speechSynthesis.speak(u)}
+</script></body></html>
