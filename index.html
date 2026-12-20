@@ -149,6 +149,15 @@ h3{font-size:12px;margin:8px 0 3px}li{font-size:13px;padding:2px 0}.gram{font-si
 #menu .player{border:2px solid var(--ink);padding:10px 12px;margin-bottom:10px}#menu .player b{display:block;font-size:15px}#menu .player small{color:var(--sub);font-size:12px}
 #menu .pctl{display:flex;gap:8px;margin-top:8px}#menu .pctl button{flex:1;border:2px solid var(--ink);min-height:44px;text-align:center;font-weight:700}#menu .pctl .pp{background:var(--acc);border-color:var(--acc);color:#fff}
 
+/* 12/21 단어 카드 (견본_단어카드.html 승인) */
+#menu .wcard{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:300px;border:2px solid var(--ink);padding:22px 16px;text-align:center;gap:6px}
+#menu .wcard .tg{font-size:11px;color:var(--acc);letter-spacing:.1em;margin-bottom:8px}
+#menu .wcard .wj{font-size:40px;font-weight:700;line-height:1.2}#menu .wcard.back .wj{font-size:30px}
+#menu .wcard .wr{font-size:14px;color:var(--sub)}#menu .wcard .wh{font-size:12px;color:var(--sub);margin-top:28px}
+#menu .wcard .wk{font-size:22px;font-weight:700;margin:10px 0 8px;padding-top:12px;border-top:1px solid var(--soft);width:100%}
+#menu .wcard .wex{display:block;width:100%;text-align:left;background:var(--soft);padding:10px 12px;font-size:15px;line-height:1.6}#menu .wcard .wex small{display:block;color:var(--sub);font-size:13px}
+#menu .wcard .wcj{display:block;width:100%;text-align:left;font-size:12px;color:var(--sub);margin-top:6px}
+#menu .wbtn{display:flex;gap:8px;margin-top:10px}#menu .wbtn button{flex:1;border:2px solid var(--ink);min-height:50px;font-weight:700;text-align:center}#menu .wbtn .k{background:var(--ink);color:var(--bg)}
 /* 12/17 단어장 2,000 (견본_단어장.html 승인) */
 #menu .w .tag{display:inline-block;font-size:11px;border:1px solid var(--sub);color:var(--sub);padding:0 4px;margin-left:4px;vertical-align:1px}
 #menu .w .open{grid-column:2/4;background:var(--soft);padding:8px 10px;font-size:13px}
@@ -418,6 +427,7 @@ build();
 const M=$("#menu"),TODAY=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const CO=Object.assign({start:TODAY(),step:0,last:""},rd("jpcourse",{}));wr("jpcourse",CO);
 const WK=rd("jpwords",{}),saveW=()=>wr("jpwords",WK);
+var WA=rd("jpwagain",{}),WC=null,WCUR=null,WBQ=null;const saveWA=()=>wr("jpwagain",WA);
 let VIEW="home",ARG=null,WQ="",WT="all",WLIST=null,WOPEN=null,WMAX=200;
 const marksOf=s=>(rd(SETS[s].KEY,{}).marks||{});
 const okCount=(s,ids)=>{const m=marksOf(s);return ids.filter(i=>m[i]==="ok").length};
@@ -453,7 +463,7 @@ function render(){
      +item("6개월 과정표",PH[phaseOf(k)]+" ›",'data-go="plan"')
      +'<h2>문장</h2>'+meterItem("회의·상담 300문장",okCount("b",range(0,300)),300,'data-go="cat"')
      +meterItem("메일 100문장",okCount("a",range(0,100)),100,'data-deck="a"')
-     +'<h2>외우는 틀</h2>'+item("핵심 패턴 30","패턴마다 예문 3개 ›",'data-go="pat"')+'<button class="item" data-go="word"><div><b>단어장 '+WORDS.length.toLocaleString()+'</b><div class="meter"><i style="width:'+(Object.keys(WK).length/WORDS.length*100)+'%"></i></div></div><span>아는 단어 '+Object.keys(WK).length+' / '+WORDS.length.toLocaleString()+' ›</span></button>'+item("퀴즈만 풀기","외운 문장에서 10문제 ›",'data-quiz="free"',"new")
+     +'<h2>외우는 틀</h2>'+item("핵심 패턴 30","패턴마다 예문 3개 ›",'data-go="pat"')+'<button class="item" data-go="word"><div><b>단어장 '+WORDS.length.toLocaleString()+'</b><div class="meter"><i style="width:'+(Object.keys(WK).length/WORDS.length*100)+'%"></i></div></div><span>아는 단어 '+Object.keys(WK).length+' / '+WORDS.length.toLocaleString()+' ›</span></button>'+item("단어 카드 · 오늘 30장","모르는 단어 "+waCount()+" ›",'data-wcard="today"',"new")+item("퀴즈만 풀기","외운 문장에서 10문제 ›",'data-quiz="free"',"new")
      +'<h2>복습</h2>'+item("다시 볼 카드 · 300문장",ag("b")+"장 ›",'data-again="b"')+item("다시 볼 카드 · 메일",ag("a")+"장 ›",'data-again="a"')
      +item("설정","속도·반복·틈 ›",'data-set="1"');
   }else if(VIEW==="today"){
@@ -509,23 +519,37 @@ function render(){
   }else if(VIEW==="listen"){
     if(!TR){loadTracks().then(()=>{if(VIEW==="listen")render()});h=bar("화면 꺼도 듣기","")+'<p class="note">목록을 불러오는 중…</p>'}
     else if(!TR.length){h=bar("화면 꺼도 듣기","")+'<p class="note">mp3 목록을 못 불러왔어요. 인터넷 연결을 확인해 주세요.</p>'}
-    else{const cur=TR[TI],li=(t,x)=>item(esc(t.t.replace("회의·상담 · ","")),Math.round(t.sec/60)+"분"+(x===TI?" · 재생 중":"")+" ›",'data-tr="'+x+'"',x===TI?"cur":"");
+    else{const cur=WBQ?null:TR[TI],wn=waCount(),li=(t,x)=>item(esc(t.t.replace("회의·상담 · ","")),Math.round(t.sec/60)+"분"+(x===TI?" · 재생 중":"")+" ›",'data-tr="'+x+'"',x===TI?"cur":"");
      h=bar("화면 꺼도 듣기 (mp3)",TR.length+"개")
-      +'<div class="player"><b>'+(cur?esc(cur.t):"아래에서 묶음을 고르세요")+'</b><small>'+(cur?Math.round(cur.sec/60)+"분 · ":"")+'한 문장: 일본어 천천히 → 보통 2번(따라 말하기) → 한국어 뜻</small>'
-      +'<div class="pctl"><button data-tp="-1" aria-label="이전 묶음">⏮</button><button class="pp" data-tp="0">'+(cur&&!AU.paused?"❚❚ 멈춤":"▶ 재생")+'</button><button data-tp="1" aria-label="다음 묶음">⏭</button></div></div>'
+      +'<div class="player"><b>'+(WBQ?"모르는 단어 "+(WBQ.p+1)+" / "+WBQ.l.length+" · "+esc(WORDS[WBQ.l[WBQ.p]][0]):cur?esc(cur.t):"아래에서 묶음을 고르세요")+'</b><small>'+(cur?Math.round(cur.sec/60)+"분 · ":"")+((WBQ||cur&&cur.s==="w")?'한 단어: 단어 2번 → 뜻 → 예문 → 예문 뜻':'한 문장: 일본어 천천히 → 보통 2번(따라 말하기) → 한국어 뜻')+'</small>'
+      +'<div class="pctl"><button data-tp="-1" aria-label="이전 묶음">⏮</button><button class="pp" data-tp="0">'+((cur||WBQ)&&!AU.paused?"❚❚ 멈춤":"▶ 재생")+'</button><button data-tp="1" aria-label="다음 묶음">⏭</button></div></div>'
+      +(TR.some(t=>t.s==="w")?'<h2>단어 2,000 (50개씩)</h2>'+item("모르는 단어만 모아 듣기",(wn?wn+"개":"카드에서 '몰라요' 누른 단어")+(WBQ?" · 재생 중":"")+" ›",'data-wbq="1"',WBQ?"cur":"")+TR.map((t,x)=>t.s==="w"?li(t,x):"").join(""):"")
       +'<h2>회의·상담 300문장</h2>'+TR.map((t,x)=>t.s==="b"?li(t,x):"").join("")
       +'<h2>메일 100문장</h2>'+TR.map((t,x)=>t.s==="a"?li(t,x):"").join("")
-      +(TR.some(t=>t.s==="w")?'<h2>단어장 2,000 (단어 2번 → 뜻 → 예문)</h2>'+TR.map((t,x)=>t.s==="w"?li(t,x):"").join(""):"")
       +'<p class="note">한 묶음이 끝나면 다음 묶음으로 넘어가요. 화면을 끄거나 다른 앱을 써도 계속 들리고, 잠금 화면에서 멈춤·다음이 돼요. 묶음마다 약 3~8MB라 와이파이에서 들으면 좋아요.</p>'}
   }else if(VIEW==="jump"){
     h='<div class="bar"><button class="back2" data-tocard="1">← 카드로</button><b>'+esc(DECK?DECK.title:SETS[SET].name)+'</b><span class="s">'+L.length+'장</span></div>'
      +(DECK&&/일차/.test(DECK.title)?'<button class="item" data-go="today"><b>오늘 과정 ①~④로</b><span>›</span></button>':'')
      +L.map((i,p)=>'<button class="jl'+(i===S.i?' cur':'')+'" data-jump="'+p+'"><span class="n">'+(p+1)+'</span><span class="j" lang="ja">'+esc(C[i].jp)+'</span><span class="m">'+(S.marks[i]==="ok"?"외움":S.marks[i]==="again"?"다시":"")+'</span></button>').join("");
+  }else if(VIEW==="wcard"){
+    if(!WC||WC.i>=WC.q.length){
+      h=bar("단어 카드","")+'<div class="score"><div class="n">끝!</div><small>'+(WC?'알아요 '+WC.ok+' · 몰라요 '+WC.ng.size:'')+'</small></div>'
+       +'<p class="note">\'몰라요\' 단어는 내일 다시 나오고, \'화면 꺼도 듣기\'의 \'모르는 단어만 모아 듣기\'에서 화면을 끄고 들을 수 있어요.</p>'
+       +'<button class="wide acc" data-go="listen">모르는 단어 듣기</button><button class="wide" data-wback="1">단어장</button>';
+    }else{const w=WC.q[WC.i],TG={세:"세무",업:"업무",일:"일상"},PS={명:"명사",동:"동사",부:"부사",형:"형용사",기:"기타"};
+      h='<div class="bar"><button class="back2" data-wback="1">← 단어장</button><b>'+esc(WC.title)+'</b><span class="s">'+(WC.i+1)+' / '+WC.q.length+'</span></div><div class="qprog"><i style="width:'+(WC.i/WC.q.length*100)+'%"></i></div>'
+       +'<button class="wcard'+(WC.flip?' back':'')+'" data-wflip="1"><span class="tg">'+(TG[w[6]]||"")+' · '+(PS[w[7]]||w[7])+'</span><span class="wj" lang="ja">'+esc(w[0])+'</span><span class="wr" lang="ja">'+esc(w[1])+(WC.flip?' · '+esc(w[2]):'')+'</span>'
+       +(WC.flip?'<span class="wk">'+esc(w[3])+'</span><span class="wex"><span lang="ja">'+esc(w[8])+'</span><small>'+esc(w[9])+'</small></span>'+(w[10]?'<span class="wcj">자주 쓰는 꼴: <span lang="ja">'+esc(w[10])+'</span></span>':''):'<span class="wh">뜻을 떠올린 뒤 카드를 누르세요 · 소리 자동 재생</span>')+'</button>'
+       +(WC.flip?'<button class="wide" data-wplay="1">▶ 단어·예문 듣기</button>':'')
+       +'<div class="wbtn"><button data-wans="0">몰라요</button><button class="k" data-wans="1">알아요</button></div>'
+       +'<p class="note">\'몰라요\'는 오늘 안에 다시 나오고, 내일 또 나와요.</p>';
+    }
   }else if(VIEW==="word"){
     const q=WQ.trim().toLowerCase(),base=WLIST||WORDS;
     const list=base.filter(w=>(WT==="all"||(WT==="un"?!WK[w[0]]:WT==="동"?w[7]==="동":w[6]===WT))&&(!q||w.slice(0,4).join(" ").toLowerCase().includes(q)));
     const TG={세:"세무",업:"업무",일:"일상"};
     h=bar(WLIST?"오늘 단어":"단어장",list.length===base.length?base.length.toLocaleString()+"개":list.length+" / "+base.length.toLocaleString())
+     +(WCUR=list,'<button class="wide acc" data-wcard="list" style="margin:0 0 10px">이 목록 카드로 공부 (모르는 단어 '+Math.min(30,list.filter(w=>!WK[w[0]]).length)+'장)</button>')
      +(WLIST?'<button class="item" data-wall="1"><b>단어장 전체 보기</b><span>›</span></button>':'')
      +'<input class="search" id="wq" placeholder="찾기 (한국어·일본어·읽기)" value="'+esc(WQ)+'">'
      +'<div class="tabs">'+[["all","전체"],["세","세무"],["업","업무·메일"],["일","일상"],["동","동사만"],["un","모르는 것만"]].map(t=>'<button data-wt="'+t[0]+'" aria-pressed="'+(WT===t[0])+'">'+t[1]+'</button>').join("")+'</div>'
@@ -565,6 +589,13 @@ M.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;c
   else if(d.qstop){show(QZ&&QZ.from==="today"?"today":"home")}
   else if(d.wrongdeck){openDeck(QZ.set,[...new Set(QZ.wrong)],"퀴즈 틀린 문장",true)}
   else if(d.tr!==undefined){playTrack(+d.tr)}
+  else if(d.wcard){if(d.wcard==="today"){const a=WORDS.filter(w=>WA[w[0]]&&!WK[w[0]]),n=WORDS.filter(w=>!WA[w[0]]&&!WK[w[0]]);startWC([...a,...n].slice(0,30),"오늘 단어 카드")}else startWC((WCUR||[]).filter(w=>!WK[w[0]]).slice(0,30),WLIST?"오늘 단어 카드":"단어 카드")}
+  else if(d.wback){show("word")}
+  else if(d.wflip){if(WC){WC.flip=!WC.flip;render()}}
+  else if(d.wplay){const w=WC&&WC.q[WC.i];if(w){stopAll();speakJ(w[0],S.rate||0.9,()=>speakJ(w[8],S.rate||0.9,()=>{},()=>{}),()=>{})}}
+  else if(d.wans!==undefined){const w=WC.q[WC.i];if(d.wans==="1"){WK[w[0]]=true;saveW();delete WA[w[0]];WC.ok++}else{WA[w[0]]=1;WC.ng.add(w[0]);if(WC.q.slice(WC.i+1).indexOf(w)<0)WC.q.push(w)}saveWA();WC.i++;WC.flip=false;render();M.scrollTo(0,0);if(WC.i<WC.q.length)say(WC.q[WC.i][0]);else markDay()}
+  else if(d.wbq){startWBQ()}
+  else if(d.tp!==undefined&&WBQ){const v=+d.tp;if(v===0){if(AU.paused)AU.play().catch(()=>{});else AU.pause()}else wbGo(WBQ.p+v)}
   else if(d.tp!==undefined){const v=+d.tp;if(v===0){if(TI<0)playTrack(0);else if(AU.paused)AU.play().catch(()=>{});else AU.pause()}else if(TR&&TR.length)playTrack(Math.min(TR.length-1,Math.max(0,TI+v)))}
   else if(d.tmp3){const f=c.nw.length?c.nw[0]:c.rev[0],x=TR?TR.findIndex(t=>t.s===c.set&&t.ids.includes(f)):-1;show("listen");if(x>=0)playTrack(x)}
   else if(d.finish){CO.ds={d:"",s:[]};markDay();CO.step++;CO.last=TODAY();wr("jpcourse",CO);show("home")}
@@ -598,11 +629,21 @@ function makeQuiz(set,pool,from){
 }
 function sayQ(){const q=QZ.qs[QZ.n];if(q.t===1)setTimeout(()=>say(SETS[QZ.set].C[q.i].jp),250)}
 function loadTracks(){if(TR)return Promise.resolve(TR);return fetch("mp3/tracks.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;TRB="";return r.json()}).catch(()=>fetch("앱/mp3/tracks.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;TRB="앱/";return r.json()})).then(j=>TR=j).catch(()=>TR=[])}
-function playTrack(x){if(!TR||!TR[x])return;TI=x;stopAll();AU.src=TRB+TR[x].f;AU.play().catch(()=>{});
+function waCount(){return Object.keys(WA).filter(k=>!WK[k]).length}
+function startWC(q,title){WC={q:q.slice(),i:0,flip:false,title,ok:0,ng:new Set()};show("wcard");if(q.length)say(q[0][0])}
+function startWBQ(){if(!CL||!CL.wb){msg("단어 위치표를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.");return}
+  const l=WORDS.map((w,i)=>WA[w[0]]&&!WK[w[0]]&&CL.wb[i]?i:-1).filter(i=>i>=0);if(!l.length){render();return}
+  TI=-1;stopAll();WBQ={l,p:0,f:-1,end:0};wbGo(0)}
+function wbGo(p){if(!WBQ)return;if(p<0)p=0;if(p>=WBQ.l.length){WBQ=null;AU.pause();if(VIEW==="listen")render();return}
+  WBQ.p=p;const s=CL.wb[WBQ.l[p]],go=()=>{try{AU.currentTime=s[1]}catch(e){}AU.play().catch(()=>{})};WBQ.end=s[2];WBQ.start=s[1];
+  if(WBQ.f!==s[0]){WBQ.f=s[0];AU.src=CLB+CL.files[s[0]];AU.addEventListener("loadedmetadata",go,{once:true});AU.load()}else go();
+  try{if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:"모르는 단어 · "+WORDS[WBQ.l[p]][0],artist:"업무 일본어"})}catch(e){}if(VIEW==="listen")render()}
+AU.addEventListener("timeupdate",()=>{if(!WBQ||!WBQ.end)return;if(AU.currentTime<WBQ.start-0.5&&!AU.seeking){try{AU.currentTime=WBQ.start}catch(e){}return}if(AU.currentTime>=WBQ.end-0.05)wbGo(WBQ.p+1)});
+function playTrack(x){if(!TR||!TR[x])return;WBQ=null;TI=x;stopAll();AU.src=TRB+TR[x].f;AU.play().catch(()=>{});
   try{if("mediaSession" in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:TR[x].t,artist:"업무 일본어"})}catch(e){}if(VIEW==="listen")render()}
-AU.addEventListener("ended",()=>{markDay();if(TR&&TI<TR.length-1)playTrack(TI+1);else if(VIEW==="listen")render()});
+AU.addEventListener("ended",()=>{markDay();if(WBQ){wbGo(WBQ.p+1);return}if(TR&&TI<TR.length-1)playTrack(TI+1);else if(VIEW==="listen")render()});
 ["play","pause"].forEach(ev=>AU.addEventListener(ev,()=>{if(VIEW==="listen"&&M.classList.contains("on"))render()}));
-try{navigator.mediaSession.setActionHandler("nexttrack",()=>playTrack(TI+1));navigator.mediaSession.setActionHandler("previoustrack",()=>playTrack(Math.max(0,TI-1)))}catch(e){}
+try{navigator.mediaSession.setActionHandler("nexttrack",()=>WBQ?wbGo(WBQ.p+1):playTrack(TI+1));navigator.mediaSession.setActionHandler("previoustrack",()=>WBQ?wbGo(WBQ.p-1):playTrack(Math.max(0,TI-1)))}catch(e){}
 loadTracks();
 /* ---------- 나나미 mp3 자리 틀기(12/17) ---------- */
 var CL=null,CLB="",AS=new Audio(),ASI=0,ASW=0;AS.preload="auto";
